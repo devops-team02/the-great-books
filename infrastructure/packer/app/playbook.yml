@@ -1,0 +1,20 @@
+---
+- name: Provision app image
+  hosts: all
+  become: true
+  tasks:
+    - name: Install Python
+      ansible.builtin.apt:
+        name:
+          - nginx
+          - curl
+          - iptables
+          - iptables-persistent
+          - python3 # however if it is built-in ubuntu/jammy
+          - python3-pip
+          - python3-venv
+          - libpq-dev
+          - rsync
+          - nfs-common
+        state: present
+        update_cache: true
