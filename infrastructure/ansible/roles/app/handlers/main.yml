@@ -13,10 +13,5 @@
 - name: Reload Consul
   ansible.builtin.command: consul reload
 
-- name: Restart resolved
-  ansible.builtin.systemd:
-    name: systemd-resolved
-    state: restarted
-
 - name: Save firewall rules
   ansible.builtin.command: netfilter-persistent save

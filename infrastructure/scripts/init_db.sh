@@ -18,9 +18,13 @@ rm -f /tmp/.env
 
 ALLOWED_NETWORK="192.168.56.0/24"
 
-echo "Встановлення PostgreSQL та curl..."
+echo "Встановлення PostgreSQL, curl та iptables-persistent..."
 apt-get update -y
 apt-get install -y postgresql postgresql-contrib curl
+
+echo iptables-persistent iptables-persistent/autosave_v4 boolean true | debconf-set-selections
+echo iptables-persistent iptables-persistent/autosave_v6 boolean true | debconf-set-selections
+DEBIAN_FRONTEND=noninteractive apt-get install -y iptables-persistent
 
 echo "Запуск PostgreSQL..."
 systemctl enable --now postgresql
@@ -46,9 +50,8 @@ HBA_RULE="host    all             all             ${ALLOWED_NETWORK}         scr
 grep -qxF "$HBA_RULE" "$HBA_CONF" || echo "$HBA_RULE" >> "$HBA_CONF"
 
 echo "Налаштування фаєрволу..."
-sudo iptables -A INPUT -p tcp --dport 5432 -s "${ALLOWED_NETWORK}" -j ACCEPT
-sudo netfilter-persistent save
+iptables -A INPUT -p tcp --dport 5432 -s "${ALLOWED_NETWORK}" -j ACCEPT
+netfilter-persistent save
 
 echo "Перезапуск PostgreSQL..."
 systemctl restart postgresql
-

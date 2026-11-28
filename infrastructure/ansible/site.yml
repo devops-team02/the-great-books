@@ -6,7 +6,7 @@
   - common
 
 - name: Configure Consul server
-  hosts: consul_servers
+  hosts: "all:!control_nodes"
   become: true
   roles:
   - consul

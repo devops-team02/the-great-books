@@ -16,26 +16,6 @@
     update_cache: true
     cache_valid_time: 3600
 
-- name: Ensure systemd-resolved consul configuration directory exists
-  ansible.builtin.file:
-    path: /etc/systemd/resolved.conf.d
-    state: directory
-    owner: root
-    group: root
-    mode: '0755'
-
-- name: Configure Consul DNS for systemd-resolved
-  ansible.builtin.copy:
-    dest: /etc/systemd/resolved.conf.d/consul.conf
-    content: |
-      [Resolve]
-      DNS=127.0.0.1:8600
-      Domains=~consul
-    owner: root
-    group: root
-    mode: '0644'
-  notify: Restart resolved
-
 - name: Ensure application directory exists
   ansible.builtin.file:
     path: "{{ app_dir }}"
@@ -68,7 +48,6 @@
     name: gunicorn
     virtualenv: "{{ app_dir }}/venv"
 
-# 5. Налаштування .env та конфігурації БД
 - name: Copy base .env file
   ansible.builtin.copy:
     src: "{{ env_file_path | default(playbook_dir + '/../../.env') }}"
