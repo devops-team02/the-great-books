@@ -19,6 +19,7 @@ pipeline {
             steps {
                 sh '''
                     set -eu
+                    set +x
                     set -a
                     . "$ENV_FILE"
                     set +a
