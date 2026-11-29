@@ -1,0 +1,64 @@
+---
+- name: Install PostgreSQL and dependencies
+  ansible.builtin.apt:
+    name:
+      - postgresql
+      - postgresql-contrib
+      - python3-psycopg2
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Ensure PostgreSQL service is enabled and running
+  ansible.builtin.systemd:
+    name: postgresql
+    enabled: true
+    state: started
+
+- name: Configure PostgreSQL listen_addresses
+  ansible.builtin.lineinfile:
+    path: "/etc/postgresql/{{ postgresql_version }}/main/postgresql.conf"
+    regexp: '^#?listen_addresses\s*='
+    line: "listen_addresses = '{{ postgresql_listen_addresses }}'"
+  notify: Restart PostgreSQL
+
+- name: Allow connections from authorized application network in pg_hba.conf
+  ansible.builtin.lineinfile:
+    path: "/etc/postgresql/{{ postgresql_version }}/main/pg_hba.conf"
+    regexp: '^host\s+all\s+all\s+{{ postgresql_allowed_network | regex_escape() }}'
+    line: "host    all             all             {{ postgresql_allowed_network }}         scram-sha-256"
+  notify: Restart PostgreSQL
+
+- name: Create application database user
+  become_user: postgres
+  community.postgresql.postgresql_user:
+    name: "{{ postgresql_db_user }}"
+    password: "{{ postgresql_db_password }}"
+    state: present
+
+- name: Create application database
+  become_user: postgres
+  community.postgresql.postgresql_db:
+    name: "{{ postgresql_db_name }}"
+    owner: "{{ postgresql_db_user }}"
+    state: present
+
+- name: Grant all privileges on public schema to application user
+  become_user: postgres
+  community.postgresql.postgresql_privs:
+    database: "{{ postgresql_db_name }}"
+    roles: "{{ postgresql_db_user }}"
+    objs: public
+    type: schema
+    privs: ALL
+    state: present
+
+- name: Allow PostgreSQL traffic from authorized network
+  ansible.builtin.iptables:
+    chain: INPUT
+    protocol: tcp
+    destination_port: "{{ postgresql_port }}"
+    source: "{{ postgresql_allowed_network }}"
+    ctstate: NEW
+    jump: ACCEPT
+  notify: Save firewall rules

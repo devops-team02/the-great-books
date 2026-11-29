@@ -1,0 +1,9 @@
+---
+postgresql_version: "14"
+postgresql_port: 5432
+postgresql_listen_addresses: "*"
+postgresql_allowed_network: "192.168.56.0/24"
+
+postgresql_db_name: "{{ lookup('env', 'DB_NAME') }}"
+postgresql_db_user: "{{ lookup('env', 'DB_USER') }}"
+postgresql_db_password: "{{ lookup('env', 'DB_PASS') }}"

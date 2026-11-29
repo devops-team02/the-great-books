@@ -154,9 +154,17 @@ async function loadTournamentDetail() {
                 actionArea.innerHTML = '<span class="role-badge">Registered</span>';
             } else if (isKnight && !t.is_started && !isFull) {
                 actionArea.innerHTML =
-                    '<button id="btn-join-tournament" class="btn-primary" style="margin-top: 0;" onclick="joinTournament(' + t.id + ')">' +
-                    'Join Tournament' +
-                    '</button>';
+                    '<form onsubmit="joinTournament(event, ' + t.id + ')" style="display:flex; gap:0.5rem; flex-wrap:wrap;">' +
+                    '<select id="join-discipline" class="filter-select" required>' +
+                    '<option value="" disabled selected>Select discipline...</option>' +
+                    '<option value="joust">Joust</option>' +
+                    '<option value="melee">Melee</option>' +
+                    '<option value="archery">Archery</option>' +
+                    '</select>' +
+                    '<input type="text" id="join-weapon" class="search-input" placeholder="Weapon" required>' +
+                    '<input type="text" id="join-armor" class="search-input" placeholder="Armor" required>' +
+                    '<button type="submit" id="btn-join-tournament" class="btn-primary" style="margin-top:0;">Join Tournament</button>' +
+                    '</form>';
             } else if (t.is_started) {
                 actionArea.innerHTML = '<span class="muted">Registration Closed</span>';
             } else if (isFull) {
@@ -192,6 +200,9 @@ async function loadTournamentDetail() {
                 '<div class="card-body">' +
                 '<div class="card-house">' + pHouseLabel + '</div>' +
                 '<div class="card-name">' + p.username + '</div>' +
+                '<div>Discipline: <b>' + (p.discipline || '') + '</b></div>' +
+                '<div>Weapon: <b>' + (p.weapon || '') + '</b></div>' +
+                '<div>Armor: <b>' + (p.armor || '') + '</b></div>' +
                 '<div class="muted" style="font-size: 0.8rem;">Joined: ' + formatLocalDate(p.joined_at) + '</div>' +
                 '</div>' +
                 '</div>'
@@ -203,13 +214,19 @@ async function loadTournamentDetail() {
     }
 }
 
-async function joinTournament(tournamentId) {
+async function joinTournament(e, tournamentId) {
+    e.preventDefault();
     const btn = document.getElementById("btn-join-tournament");
     if (btn) btn.disabled = true;
 
+    const discipline = document.getElementById("join-discipline").value;
+    const weapon = document.getElementById("join-weapon").value;
+    const armor = document.getElementById("join-armor").value;
+
     try {
         const res = await apiFetch("/tournaments/" + tournamentId + "/join", {
-            method: "POST"
+            method: "POST",
+            body: JSON.stringify({ discipline, weapon, armor })
         });
         showAlert(res.message || "You have entered the tournament!");
         await loadTournamentDetail();

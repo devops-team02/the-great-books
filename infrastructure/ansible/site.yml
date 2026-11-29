@@ -22,3 +22,9 @@
   become: true
   roles:
   - app
+  
+- name: Configure PostgreSQL database server
+  hosts: database_servers
+  become: true
+  roles:
+    - postgresql
