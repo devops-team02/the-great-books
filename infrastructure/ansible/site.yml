@@ -16,3 +16,9 @@
   become: true
   roles:
   - nginx
+
+- name: Configure PostgreSQL database server
+  hosts: database_servers
+  become: true
+  roles:
+    - postgresql
