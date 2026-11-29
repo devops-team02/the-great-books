@@ -118,6 +118,9 @@ def get_tournament_detail(current_user, tournament_id):
             "house_name": knight.house.name if knight.house else None,
             "is_white_knight": knight.is_white_knight,
             "joined_at": p.joined_at.isoformat() if p.joined_at else None,
+            "discipline": p.discipline,
+            "weapon": p.weapon,
+            "armor": p.armor,
         })
 
     is_joined = any(p.knight_id == current_user.id for p in t.participants)
@@ -165,9 +168,20 @@ def join_tournament(current_user, tournament_id):
     if existing:
         return jsonify({"error": "You have already joined this tournament"}), 409
 
+    data = request.get_json() or {}
+    discipline = data.get("discipline", "").strip().lower()
+    weapon = data.get("weapon", "").strip()
+    armor = data.get("armor", "").strip()
+
+    if discipline not in ("joust", "melee", "archery") or not weapon or not armor:
+        return jsonify({"error": "Discipline, weapon and armor are required"}), 400
+
     participant = Participant(
         tournament_id=t.id,
         knight_id=current_user.id,
+        discipline=discipline,
+        weapon=weapon,
+        armor=armor,
     )
     db.session.add(participant)
     db.session.commit()
