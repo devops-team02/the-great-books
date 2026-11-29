@@ -7,9 +7,6 @@
       ansible.builtin.apt:
         name:
           - nginx
-          - curl
-          - iptables
-          - iptables-persistent
           - python3 # however if it is built-in ubuntu/jammy
           - python3-pip
           - python3-venv
@@ -17,7 +14,8 @@
           - rsync
           - nfs-common
         state: present
-        update_cache: true
+        environment:
+          DEBIAN_FRONTEND: noninteractive
 
     - name: Ensure wheels directory exists
       ansible.builtin.file:
