@@ -1,0 +1,16 @@
+---
+- name: Configure Load Balancer image with Nginx
+  hosts: all
+  become: true
+
+  tasks:
+    - name: Install Nginx and core packages
+      ansible.builtin.apt:
+        name:
+          - nginx
+          - curl
+          - iptables
+          - iptables-persistent
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
