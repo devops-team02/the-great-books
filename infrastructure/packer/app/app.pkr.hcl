@@ -22,7 +22,7 @@ source "vagrant" "app" {
 build {
   sources = ["source.vagrant.app"]
 
-  provisioner "ansible" {
+  provisioner "ansible-local" {
     playbook_file = "./playbook.yml"
   }
 }
