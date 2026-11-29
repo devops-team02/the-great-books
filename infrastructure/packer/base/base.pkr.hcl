@@ -15,8 +15,8 @@ source "vagrant" "base" {
   communicator = "ssh"
   source_path  = "ubuntu/jammy64"
   provider     = "virtualbox"
+  box_name     = "base-box"
   output_dir   = "../builds/base"
-  skip_add     = true
 }
 
 build {
@@ -24,6 +24,9 @@ build {
 
   provisioner "ansible" {
     playbook_file = "./playbook.yml"
-    roles_path    = "../../ansible/roles"
+
+    ansible_env_vars = [
+    "ANSIBLE_ROLES_PATH=${path.root}/../../ansible/roles"
+  ]
   }
 }
