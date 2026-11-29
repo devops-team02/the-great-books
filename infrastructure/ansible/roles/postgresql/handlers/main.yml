@@ -1,0 +1,9 @@
+---
+- name: Restart PostgreSQL
+  ansible.builtin.systemd:
+    name: postgresql
+    state: restarted
+
+- name: Save firewall rules
+  ansible.builtin.command: netfilter-persistent save
+  changed_when: true
