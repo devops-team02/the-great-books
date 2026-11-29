@@ -14,8 +14,9 @@
           - rsync
           - nfs-common
         state: present
-        environment:
-          DEBIAN_FRONTEND: noninteractive
+        update_cache: true
+      environment:
+        DEBIAN_FRONTEND: noninteractive
 
     - name: Ensure wheels directory exists
       ansible.builtin.file:
