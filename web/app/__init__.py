@@ -2,7 +2,7 @@ from flask import Flask
 from werkzeug.middleware.proxy_fix import ProxyFix
 from .config import Config
 from .extensions import db, cors, migrate
-from .routes import api, web_ui
+from .routes import register_blueprints
 from .models import Role, House
 
 
@@ -14,8 +14,7 @@ def create_app():
     db.init_app(app)
     migrate.init_app(app, db)
     cors.init_app(app)
-    app.register_blueprint(api)
-    app.register_blueprint(web_ui)
+    register_blueprints(app)
 
     @app.cli.command("seed-db")
     def seed_db():

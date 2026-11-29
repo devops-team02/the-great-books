@@ -1,0 +1,17 @@
+from .web import web_ui
+from .auth import auth_bp
+from .profile import profile_bp
+from .houses import houses_bp
+from .knights import knights_bp
+from .lords import lords_bp
+from .tournaments import tournaments_bp
+
+
+def register_blueprints(app):
+    app.register_blueprint(web_ui)
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(profile_bp)
+    app.register_blueprint(houses_bp)
+    app.register_blueprint(knights_bp)
+    app.register_blueprint(lords_bp)
+    app.register_blueprint(tournaments_bp)
