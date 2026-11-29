@@ -18,3 +18,13 @@
           - nfs-common
         state: present
         update_cache: true
+
+    - name: Ensure wheels directory exists
+      ansible.builtin.file:
+        path: /opt/wheels
+        state: directory
+        mode: "0755"
+
+    - name: Download gunicorn # just dowloads it, not installing,
+      ansible.builtin.shell:
+        cmd: python3 -m pip download --break-system-packages -d /opt/wheels gunicorn
