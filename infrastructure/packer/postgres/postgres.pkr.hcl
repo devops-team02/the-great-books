@@ -26,6 +26,6 @@ build {
   sources = ["source.vagrant.postgres"]
 
   provisioner "ansible" {
-    playbook_file = "./postgres.yml"
+    playbook_file = "./playbook.yml"
   }
 }
