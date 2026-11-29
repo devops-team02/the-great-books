@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-echo "Очищення та блокування стандартного користувача vagrant..."
+echo "Cleaning up and locking default vagrant user..."
 
 rm -f /etc/sudoers.d/vagrant
 
@@ -11,4 +11,4 @@ passwd -l vagrant || true
 
 nohup bash -c "sleep 3 && pkill -u vagrant || true && userdel -r vagrant || true" >/dev/null 2>&1 &
 
-echo "Користувач vagrant успішно заблокований і відправлений на видалення."
+echo "Vagrant user successfully locked and scheduled for deletion."

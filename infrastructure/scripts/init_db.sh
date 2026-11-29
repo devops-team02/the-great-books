@@ -18,7 +18,7 @@ rm -f /tmp/.env
 
 ALLOWED_NETWORK="192.168.56.0/24"
 
-echo "Встановлення PostgreSQL, curl та iptables-persistent..."
+echo "Installing PostgreSQL, curl, and iptables-persistent..."
 apt-get update -y
 apt-get install -y postgresql postgresql-contrib curl
 
@@ -26,18 +26,18 @@ echo iptables-persistent iptables-persistent/autosave_v4 boolean true | debconf-
 echo iptables-persistent iptables-persistent/autosave_v6 boolean true | debconf-set-selections
 DEBIAN_FRONTEND=noninteractive apt-get install -y iptables-persistent
 
-echo "Запуск PostgreSQL..."
+echo "Starting PostgreSQL..."
 systemctl enable --now postgresql
 
-echo "Створення користувача..."
+echo "Creating user..."
 sudo -u postgres psql -tc "SELECT 1 FROM pg_roles WHERE rolname = '${DB_USER}'" | grep -q 1 || \
 sudo -u postgres psql -c "CREATE USER ${DB_USER} WITH PASSWORD '${DB_PASS}';"
 
-echo "Створення бази даних..."
+echo "Creating database..."
 sudo -u postgres psql -tc "SELECT 1 FROM pg_database WHERE datname = '${DB_NAME}'" | grep -q 1 || \
 sudo -u postgres psql -c "CREATE DATABASE ${DB_NAME} OWNER ${DB_USER};"
 
-echo "Налаштування прав..."
+echo "Configuring permissions..."
 sudo -u postgres psql -c "GRANT ALL PRIVILEGES ON DATABASE ${DB_NAME} TO ${DB_USER};"
 sudo -u postgres psql -d "${DB_NAME}" -c "GRANT ALL ON SCHEMA public TO ${DB_USER};"
 
@@ -49,9 +49,9 @@ sed -i "s/^#*listen_addresses\s*=.*/listen_addresses = '*'/" "$PG_CONF"
 HBA_RULE="host    all             all             ${ALLOWED_NETWORK}         scram-sha-256"
 grep -qxF "$HBA_RULE" "$HBA_CONF" || echo "$HBA_RULE" >> "$HBA_CONF"
 
-echo "Налаштування фаєрволу..."
+echo "Configuring firewall..."
 iptables -A INPUT -p tcp --dport 5432 -s "${ALLOWED_NETWORK}" -j ACCEPT
 netfilter-persistent save
 
-echo "Перезапуск PostgreSQL..."
+echo "Restarting PostgreSQL..."
 systemctl restart postgresql
