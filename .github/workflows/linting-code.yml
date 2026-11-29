@@ -7,8 +7,8 @@ on:
     branches: ["main"]
 
 env:
-  python-version: 3.10
-  ruff-version: 0.17.6
+  python-version: "3.10"
+  ruff-version: "0.17.6"
   path_to_linter_cfgs: ${{github.workspace}}/.github/workflows/linting_configs
 
 jobs:
