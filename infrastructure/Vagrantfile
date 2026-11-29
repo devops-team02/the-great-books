@@ -109,11 +109,6 @@ Vagrant.configure("2") do |config|
       source: "../.env",
       destination: "/tmp/.env"
 
-    app.vm.provision "file",
-      source: "consul/service-db.json",
-      destination: "/tmp/service-db.json"
-
-    app.vm.provision "shell", path: "scripts/install_consul_client.sh"
     app.vm.provision "shell", path: "scripts/init_db.sh"
   end
 
@@ -129,13 +124,6 @@ Vagrant.configure("2") do |config|
       vb.linked_clone = true
     end
     provision_ansible_access(app)
-
-    app.vm.provision "file",
-      source: "consul/service-web.json",
-      destination: "/tmp/service-web.json"
-
-    app.vm.provision "shell", path: "scripts/install_consul_client.sh"
-    app.vm.provision "shell", path: "scripts/configure_consul_resolver.sh"
   end
 
   config.vm.define "app2" do |app|
@@ -149,21 +137,6 @@ Vagrant.configure("2") do |config|
       vb.linked_clone = true
     end
     provision_ansible_access(app)
-
-    app.vm.provision "file",
-      source: "../web/",
-      destination: "/tmp/web"
-
-    app.vm.provision "file",
-      source: "../.env",
-      destination: "/tmp/.env"
-
-    app.vm.provision "file",
-      source: "consul/service-web.json",
-      destination: "/tmp/service-web.json"
-
-    app.vm.provision "shell", path: "scripts/install_consul_client.sh"
-    app.vm.provision "shell", path: "scripts/configure_consul_resolver.sh"
   end
 
   # 5. Load Balancer & NFS Server
@@ -183,12 +156,6 @@ Vagrant.configure("2") do |config|
       vb.linked_clone = true
     end
     provision_ansible_access(app)
-
-    app.vm.provision "file",
-      source: "consul/service-lb.json",
-      destination: "/tmp/services.json"
-
-    app.vm.provision "shell", path: "scripts/install_consul_client.sh"
   end
 
 end

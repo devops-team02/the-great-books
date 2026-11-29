@@ -4,6 +4,10 @@ set -euo pipefail
 echo "Installing dependencies, Java and Ansible"
 apt-get update -y
 apt-get install -y fontconfig openjdk-21-jre ansible git curl
+
+echo iptables-persistent iptables-persistent/autosave_v4 boolean true | debconf-set-selections
+echo iptables-persistent iptables-persistent/autosave_v6 boolean true | debconf-set-selections
+DEBIAN_FRONTEND=noninteractive apt-get install -y iptables-persistent
 echo "All dependencies have been installed successfully"
 
 echo "Adding repo for Jenkins (not in basic Ubuntu package)"
