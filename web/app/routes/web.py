@@ -1,14 +1,25 @@
 from datetime import datetime
-from flask import Blueprint, request, jsonify, render_template, redirect, url_for
-from ..models import User, Session
-from .utils import is_banished_ip, compare_ip, check_expired_requests
+
+from flask import (
+    Blueprint,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    url_for,
+)
+
+from ..models import Session, User
+from .utils import check_expired_requests, compare_ip, is_banished_ip
 
 web_ui = Blueprint("web_ui", __name__, url_prefix="/")
 
 
 @web_ui.before_request
 def require_auth():
-    if request.path in ("/login", "/knight-setup") or request.path.startswith("/static"):
+    if request.path in ("/login", "/knight-setup") or request.path.startswith(
+        "/static"
+    ):
         return None
     if is_banished_ip():
         if request.path != "/nightwatch":
@@ -29,14 +40,14 @@ def require_auth():
 
     session_obj = Session.query.filter_by(id=token).first()
 
-    if not session_obj or session_obj.expires_at <= datetime.utcnow():
+    if not session_obj or session_obj.expires_at <= datetime.now():
         return redirect(url_for("web_ui.login"))
-    else:
-        current_user = User.query.get(session_obj.user_id)
-        if current_user and current_user.nightwatch:
-            if request.path != "/nightwatch":
-                return redirect(url_for("web_ui.nightwatch"))
-            return None
+    current_user = User.query.get(session_obj.user_id)
+    if current_user and current_user.nightwatch:
+        if request.path != "/nightwatch":
+            return redirect(url_for("web_ui.nightwatch"))
+        return None
+    return None
 
 
 @web_ui.route("/")
@@ -87,7 +98,9 @@ def tournaments():
 
 @web_ui.route("/tournaments/<int:tournament_id>")
 def tournament_detail(tournament_id):
-    return render_template("tournament_detail.html", tournament_id=tournament_id)
+    return render_template(
+        "tournament_detail.html", tournament_id=tournament_id
+    )
 
 
 @web_ui.app_errorhandler(404)

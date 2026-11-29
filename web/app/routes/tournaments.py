@@ -1,34 +1,46 @@
 from datetime import datetime
-from flask import Blueprint, request, jsonify
+
+from flask import Blueprint, jsonify, request
+
 from ..extensions import db
-from ..models import Tournament, Participant
+from ..models import Participant, Tournament
 from .utils import login_required
 
-tournaments_bp = Blueprint("tournaments", __name__, url_prefix="/api/tournaments")
+tournaments_bp = Blueprint(
+    "tournaments", __name__, url_prefix="/api/tournaments"
+)
 
 
 @tournaments_bp.route("", methods=["GET"])
 @login_required
 def get_tournaments(current_user):
-    now = datetime.utcnow()
-    tournaments = (Tournament.query.filter(Tournament.end_date > now).order_by(Tournament.start_date.asc()).all())
+    now = datetime.now()
+    tournaments = (
+        Tournament.query.filter(Tournament.end_date > now)
+        .order_by(Tournament.start_date.asc())
+        .all()
+    )
     result = []
     for t in tournaments:
-        lord_house_name = t.lord.house.name if (t.lord and t.lord.house) else None
-        result.append({
-            "id": t.id,
-            "tournament_date": t.tournament_date,
-            "max_participants": t.max_participants,
-            "start_date": t.start_date.isoformat(),
-            "end_date": t.end_date.isoformat(),
-            "participants_count": len(t.participants),
-            "is_started": now >= t.start_date,
-            "lord": {
-                "id": t.lord.id if t.lord else None,
-                "username": t.lord.username if t.lord else "Unknown",
-                "house_name": lord_house_name,
-            },
-        })
+        lord_house_name = (
+            t.lord.house.name if (t.lord and t.lord.house) else None
+        )
+        result.append(
+            {
+                "id": t.id,
+                "tournament_date": t.tournament_date,
+                "max_participants": t.max_participants,
+                "start_date": t.start_date.isoformat(),
+                "end_date": t.end_date.isoformat(),
+                "participants_count": len(t.participants),
+                "is_started": now >= t.start_date,
+                "lord": {
+                    "id": t.lord.id if t.lord else None,
+                    "username": t.lord.username if t.lord else "Unknown",
+                    "house_name": lord_house_name,
+                },
+            }
+        )
 
     return jsonify(result), 200
 
@@ -36,7 +48,9 @@ def get_tournaments(current_user):
 @tournaments_bp.route("", methods=["POST"])
 @login_required
 def create_tournament(current_user):
-    role_name = current_user.role.role_name.lower() if current_user.role else ""
+    role_name = (
+        current_user.role.role_name.lower() if current_user.role else ""
+    )
     if role_name != "noble":
         return jsonify({"error": "Only lords can create tournaments"}), 403
 
@@ -46,11 +60,18 @@ def create_tournament(current_user):
     start_date_raw = str(data.get("start_date", "")).strip()
     end_date_raw = str(data.get("end_date", "")).strip()
 
-    if not tournament_date or max_participants_raw is None or not start_date_raw or not end_date_raw:
+    if (
+        not tournament_date
+        or max_participants_raw is None
+        or not start_date_raw
+        or not end_date_raw
+    ):
         return jsonify({"error": "All fields are required"}), 400
 
     if len(tournament_date) > 30:
-        return jsonify({"error": "Tournament date/title must be 30 characters or fewer"}), 400
+        return jsonify(
+            {"error": "Tournament date/title must be 30 characters or fewer"}
+        ), 400
 
     try:
         max_participants = int(max_participants_raw)
@@ -58,7 +79,9 @@ def create_tournament(current_user):
         return jsonify({"error": "max_participants must be a number"}), 400
 
     if max_participants <= 0:
-        return jsonify({"error": "max_participants must be greater than 0"}), 400
+        return jsonify(
+            {"error": "max_participants must be greater than 0"}
+        ), 400
 
     try:
         start_date = datetime.fromisoformat(start_date_raw.replace("Z", ""))
@@ -66,7 +89,7 @@ def create_tournament(current_user):
     except ValueError:
         return jsonify({"error": "Invalid date format"}), 400
 
-    now = datetime.utcnow()
+    now = datetime.now()
     if start_date >= end_date:
         return jsonify({"error": "Start date must be before end date"}), 400
 
@@ -83,16 +106,18 @@ def create_tournament(current_user):
     db.session.add(tournament)
     db.session.commit()
 
-    return jsonify({
-        "message": "Tournament created successfully",
-        "tournament": {
-            "id": tournament.id,
-            "tournament_date": tournament.tournament_date,
-            "max_participants": tournament.max_participants,
-            "start_date": tournament.start_date.isoformat(),
-            "end_date": tournament.end_date.isoformat(),
+    return jsonify(
+        {
+            "message": "Tournament created successfully",
+            "tournament": {
+                "id": tournament.id,
+                "tournament_date": tournament.tournament_date,
+                "max_participants": tournament.max_participants,
+                "start_date": tournament.start_date.isoformat(),
+                "end_date": tournament.end_date.isoformat(),
+            },
         }
-    }), 201
+    ), 201
 
 
 @tournaments_bp.route("/<int:tournament_id>", methods=["GET"])
@@ -102,7 +127,7 @@ def get_tournament_detail(current_user, tournament_id):
     if not t:
         return jsonify({"error": "Tournament not found"}), 404
 
-    now = datetime.utcnow()
+    now = datetime.now()
     if now >= t.end_date:
         return jsonify({"error": "Tournament has already ended"}), 404
 
@@ -111,42 +136,50 @@ def get_tournament_detail(current_user, tournament_id):
         knight = p.knight
         if not knight:
             continue
-        participants_list.append({
-            "id": knight.id,
-            "username": knight.username,
-            "photo_url": knight.photo_url,
-            "house_name": knight.house.name if knight.house else None,
-            "is_white_knight": knight.is_white_knight,
-            "joined_at": p.joined_at.isoformat() if p.joined_at else None,
-            "discipline": p.discipline,
-            "weapon": p.weapon,
-            "armor": p.armor,
-        })
+        participants_list.append(
+            {
+                "id": knight.id,
+                "username": knight.username,
+                "photo_url": knight.photo_url,
+                "house_name": knight.house.name if knight.house else None,
+                "is_white_knight": knight.is_white_knight,
+                "joined_at": p.joined_at.isoformat() if p.joined_at else None,
+                "discipline": p.discipline,
+                "weapon": p.weapon,
+                "armor": p.armor,
+            }
+        )
 
     is_joined = any(p.knight_id == current_user.id for p in t.participants)
 
-    return jsonify({
-        "id": t.id,
-        "tournament_date": t.tournament_date,
-        "max_participants": t.max_participants,
-        "start_date": t.start_date.isoformat(),
-        "end_date": t.end_date.isoformat(),
-        "is_started": now >= t.start_date,
-        "is_joined": is_joined,
-        "participants_count": len(participants_list),
-        "lord": {
-            "id": t.lord.id if t.lord else None,
-            "username": t.lord.username if t.lord else "Unknown",
-            "house_name": t.lord.house.name if (t.lord and t.lord.house) else None,
-        },
-        "participants": participants_list,
-    }), 200
+    return jsonify(
+        {
+            "id": t.id,
+            "tournament_date": t.tournament_date,
+            "max_participants": t.max_participants,
+            "start_date": t.start_date.isoformat(),
+            "end_date": t.end_date.isoformat(),
+            "is_started": now >= t.start_date,
+            "is_joined": is_joined,
+            "participants_count": len(participants_list),
+            "lord": {
+                "id": t.lord.id if t.lord else None,
+                "username": t.lord.username if t.lord else "Unknown",
+                "house_name": t.lord.house.name
+                if (t.lord and t.lord.house)
+                else None,
+            },
+            "participants": participants_list,
+        }
+    ), 200
 
 
 @tournaments_bp.route("/<int:tournament_id>/join", methods=["POST"])
 @login_required
 def join_tournament(current_user, tournament_id):
-    role_name = current_user.role.role_name.lower() if current_user.role else ""
+    role_name = (
+        current_user.role.role_name.lower() if current_user.role else ""
+    )
     if role_name != "knight":
         return jsonify({"error": "Only knights can join tournaments"}), 403
 
@@ -154,27 +187,36 @@ def join_tournament(current_user, tournament_id):
     if not t:
         return jsonify({"error": "Tournament not found"}), 404
 
-    now = datetime.utcnow()
+    now = datetime.now()
     if now >= t.start_date:
-        return jsonify({"error": "Registration for this tournament is closed"}), 400
+        return jsonify(
+            {"error": "Registration for this tournament is closed"}
+        ), 400
 
     if len(t.participants) >= t.max_participants:
         return jsonify({"error": "Tournament is already full"}), 400
 
     existing = Participant.query.filter_by(
-        tournament_id=t.id,
-        knight_id=current_user.id
+        tournament_id=t.id, knight_id=current_user.id
     ).first()
     if existing:
-        return jsonify({"error": "You have already joined this tournament"}), 409
+        return jsonify(
+            {"error": "You have already joined this tournament"}
+        ), 409
 
     data = request.get_json() or {}
     discipline = data.get("discipline", "").strip().lower()
     weapon = data.get("weapon", "").strip()
     armor = data.get("armor", "").strip()
 
-    if discipline not in ("joust", "melee", "archery") or not weapon or not armor:
-        return jsonify({"error": "Discipline, weapon and armor are required"}), 400
+    if (
+        discipline not in ("joust", "melee", "archery")
+        or not weapon
+        or not armor
+    ):
+        return jsonify(
+            {"error": "Discipline, weapon and armor are required"}
+        ), 400
 
     participant = Participant(
         tournament_id=t.id,

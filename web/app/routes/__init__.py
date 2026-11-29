@@ -1,10 +1,10 @@
-from .web import web_ui
 from .auth import auth_bp
-from .profile import profile_bp
 from .houses import houses_bp
 from .knights import knights_bp
 from .lords import lords_bp
+from .profile import profile_bp
 from .tournaments import tournaments_bp
+from .web import web_ui
 
 
 def register_blueprints(app):
