@@ -47,13 +47,45 @@
     - /var/lib/consul
 
 - name: Generate Consul configuration
-  ansible.builtin.copy:
-    src: consul.hcl
-    dest: "/etc/consul.d/consul.hcl"
-    group: consul
+  ansible.builtin.template:
+    src: consul.hcl.j2
+    dest: /etc/consul.d/consul.hcl
     owner: consul
+    group: consul
     mode: '0644'
   notify: Reload Consul
+
+- name: Copy Consul service definition
+  ansible.builtin.copy:
+    src: "{{ consul_service_file }}"
+    dest: "/etc/consul.d/{{ consul_service_file }}"
+    owner: consul
+    group: consul
+    mode: '0644'
+  when: consul_service_file is defined
+  notify: Reload Consul
+
+- name: Ensure systemd-resolved consul configuration directory exists
+  ansible.builtin.file:
+    path: /etc/systemd/resolved.conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  when: not consul_is_server
+
+- name: Configure Consul DNS for systemd-resolved
+  ansible.builtin.copy:
+    dest: /etc/systemd/resolved.conf.d/consul.conf
+    content: |
+      [Resolve]
+      DNS=127.0.0.1:8600
+      Domains=~consul
+    owner: root
+    group: root
+    mode: '0644'
+  when: not consul_is_server
+  notify: Restart resolved
 
 - name: Ensure consul systemd override directory exists
   ansible.builtin.file:

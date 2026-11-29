@@ -1,0 +1,13 @@
+---
+app_dir: "/opt/web"
+app_user: "www-data"
+app_group: "www-data"
+db_host: "postgres.service.consul"
+db_port: 5432
+db_name: "books"
+db_user: "username"
+db_pass: "password"
+load_balancer_ip: "192.168.56.10"
+nfs_server_address: "192.168.56.10"
+nfs_server_export_dir: "/media/pictures"
+nfs_client_mount_dir: "/opt/web/app/static/pictures"
