@@ -11,20 +11,20 @@
   roles:
   - consul
 
-- name: Configure Nginx load balancer
-  hosts: load_balancers
+- name: Configure PostgreSQL database server
+  hosts: database_servers
   become: true
   roles:
-  - nginx
+    - postgresql
 
 - name: Configure Application server
   hosts: application_servers
   become: true
   roles:
   - app
-  
-- name: Configure PostgreSQL database server
-  hosts: database_servers
+
+- name: Configure Nginx load balancer
+  hosts: load_balancers
   become: true
   roles:
-    - postgresql
+  - nginx

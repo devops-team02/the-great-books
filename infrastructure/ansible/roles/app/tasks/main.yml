@@ -43,10 +43,11 @@
     virtualenv_command: /usr/bin/python3 -m venv
     extra_args: "--upgrade pip"
 
-- name: Install Gunicorn in virtualenv
+- name: Install gunicorn from local wheels into venv
   ansible.builtin.pip:
     name: gunicorn
     virtualenv: "{{ app_dir }}/venv"
+    extra_args: "--no-index --find-links=/opt/wheels"
 
 - name: Copy base .env file
   ansible.builtin.copy:

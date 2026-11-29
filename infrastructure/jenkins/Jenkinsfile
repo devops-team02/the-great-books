@@ -18,6 +18,13 @@ pipeline {
         stage('Deploy') {
             steps {
                 sh '''
+                    set -eu
+                    set -a
+                    . "$ENV_FILE"
+                    set +a
+                    : "${DB_NAME:?DB_NAME is required in $ENV_FILE}"
+                    : "${DB_USER:?DB_USER is required in $ENV_FILE}"
+                    : "${DB_PASS:?DB_PASS is required in $ENV_FILE}"
                     cd infrastructure/ansible
                     ansible-playbook site.yml \
                         -i inventory/hosts.yml \
