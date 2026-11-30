@@ -115,6 +115,13 @@ async function loadProfile() {
                 }
             }
         }
+
+        document.getElementById("prof-record").textContent = (me.victories || 0) + "W / " + (me.defeats || 0) + "L";
+
+        const duelsBox = document.getElementById("prof-duels");
+        duelsBox.innerHTML = me.duels.length
+            ? me.duels.map(d => `<p><b>${d.result}</b> vs ${d.opponent} (${d.discipline}${d.weapon ? `, ${d.weapon}, ${d.armor}` : ""})</p>`).join("")
+            : "<p class='muted'>No duels yet.</p>";
     } catch (err) {
         showAlert(err.message, true);
     }

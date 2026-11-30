@@ -1,6 +1,8 @@
 from datetime import datetime
-from .extensions import db
+
 from sqlalchemy import CheckConstraint, Index, text
+
+from .extensions import db
 
 
 class Role(db.Model):
@@ -23,14 +25,20 @@ class User(db.Model):
 
     role = db.relationship("Role", backref="users")
     house = db.relationship("House", backref="users")
-    stats = db.relationship("Stat",
-                            backref="user", uselist=False,
-                            cascade="all, delete-orphan",
-                            foreign_keys="Stat.user_id")
+    stats = db.relationship(
+        "Stat",
+        backref="user",
+        uselist=False,
+        cascade="all, delete-orphan",
+        foreign_keys="Stat.user_id",
+    )
     nightwatch = db.Column(db.Boolean, nullable=True)
 
     __table_args__ = (
-        CheckConstraint("length(username) >= 5 AND length(username) <= 20", name="check_username"),
+        CheckConstraint(
+            "length(username) >= 5 AND length(username) <= 20",
+            name="check_username",
+        ),
         Index("ix_users_role_id", "role_id"),
         Index("ix_users_house_id", "house_id"),
         Index(
@@ -49,26 +57,42 @@ class House(db.Model):
     motto = db.Column(db.String(30), nullable=False)
 
     __table_args__ = (
-        CheckConstraint("length(name) >= 5 AND length(name) <= 20", name="check_name"),
-        CheckConstraint("length(motto) >= 5 AND length(motto) <= 30", name="check_motto"),
+        CheckConstraint(
+            "length(name) >= 5 AND length(name) <= 20", name="check_name"
+        ),
+        CheckConstraint(
+            "length(motto) >= 5 AND length(motto) <= 30", name="check_motto"
+        ),
     )
 
 
 class Stat(db.Model):
     __tablename__ = "stats"
 
-    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), primary_key=True)
+    user_id = db.Column(
+        db.Integer, db.ForeignKey("users.id"), primary_key=True
+    )
     strength = db.Column(db.Integer, default=10)
     defense = db.Column(db.Integer, default=10)
     endurance = db.Column(db.Integer, default=10)
     key = db.Column(db.String(64), nullable=True)
     next_key = db.Column(db.DateTime, nullable=True)
-    gossip_target_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
+    gossip_target_id = db.Column(
+        db.Integer, db.ForeignKey("users.id"), nullable=True
+    )
+    victories = db.Column(db.Integer, default=0)
+    defeats = db.Column(db.Integer, default=0)
 
     __table_args__ = (
-        CheckConstraint("strength >= 0 AND strength <= 20", name="check_strength"),
-        CheckConstraint("defense >= 0 AND defense <= 20", name="check_defense"),
-        CheckConstraint("endurance >= 0 AND endurance <= 20", name="check_endurance"),
+        CheckConstraint(
+            "strength >= 0 AND strength <= 20", name="check_strength"
+        ),
+        CheckConstraint(
+            "defense >= 0 AND defense <= 20", name="check_defense"
+        ),
+        CheckConstraint(
+            "endurance >= 0 AND endurance <= 20", name="check_endurance"
+        ),
     )
 
 
@@ -92,7 +116,9 @@ class Requests(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
-    house_id = db.Column(db.Integer, db.ForeignKey("houses.id"), nullable=False)
+    house_id = db.Column(
+        db.Integer, db.ForeignKey("houses.id"), nullable=False
+    )
     expires_at = db.Column(db.DateTime, nullable=False)
 
     user = db.relationship("User", backref="join_requests")
@@ -106,11 +132,17 @@ class Tournament(db.Model):
     lord_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
     tournament_date = db.Column(db.String(30), nullable=False)
     max_participants = db.Column(db.Integer, nullable=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    created_at = db.Column(
+        db.DateTime, default=datetime.utcnow, nullable=False
+    )
     start_date = db.Column(db.DateTime, nullable=False)
     end_date = db.Column(db.DateTime, nullable=False)
     lord = db.relationship("User", foreign_keys=[lord_id])
-    participants = db.relationship("Participant", back_populates="tournament", cascade="all, delete-orphan")
+    participants = db.relationship(
+        "Participant",
+        back_populates="tournament",
+        cascade="all, delete-orphan",
+    )
 
     __table_args__ = (
         CheckConstraint("max_participants > 0", name="check_max_participants"),
@@ -121,15 +153,50 @@ class Participant(db.Model):
     __tablename__ = "participants"
 
     id = db.Column(db.Integer, primary_key=True)
-    knight_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    knight_id = db.Column(
+        db.Integer, db.ForeignKey("users.id"), nullable=False
+    )
     joined_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
     discipline = db.Column(db.String(30))
     weapon = db.Column(db.String(50))
     armor = db.Column(db.String(50))
-    tournament_id = db.Column(db.Integer, db.ForeignKey("tournaments.id"), nullable=False)
+    tournament_id = db.Column(
+        db.Integer, db.ForeignKey("tournaments.id"), nullable=False
+    )
     knight = db.relationship("User", foreign_keys=[knight_id])
-    tournament = db.relationship("Tournament", foreign_keys=[tournament_id], back_populates="participants")
+    tournament = db.relationship(
+        "Tournament",
+        foreign_keys=[tournament_id],
+        back_populates="participants",
+    )
 
     __table_args__ = (
-        db.UniqueConstraint("tournament_id", "knight_id", name="uq_tournament_user"),
+        db.UniqueConstraint(
+            "tournament_id", "knight_id", name="uq_tournament_user"
+        ),
     )
+
+
+class Duel(db.Model):
+    __tablename__ = "duels"
+
+    id = db.Column(db.Integer, primary_key=True)
+    challenger_id = db.Column(
+        db.Integer, db.ForeignKey("users.id"), nullable=False
+    )
+    opponent_id = db.Column(
+        db.Integer, db.ForeignKey("users.id"), nullable=False
+    )
+    winner_id = db.Column(
+        db.Integer, db.ForeignKey("users.id"), nullable=False
+    )
+    discipline = db.Column(db.String(30), nullable=False)
+    weapon = db.Column(db.String(50), nullable=True)
+    armor = db.Column(db.String(50), nullable=True)
+    tournament_id = db.Column(
+        db.Integer, db.ForeignKey("tournaments.id"), nullable=True
+    )
+
+    challenger = db.relationship("User", foreign_keys=[challenger_id])
+    opponent = db.relationship("User", foreign_keys=[opponent_id])
+    winner = db.relationship("User", foreign_keys=[winner_id])
