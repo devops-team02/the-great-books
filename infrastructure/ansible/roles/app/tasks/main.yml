@@ -99,11 +99,8 @@
   changed_when: false
   failed_when: false
 
-- name: Wait for NFS server to become available
-  ansible.builtin.wait_for:
-    host: "{{ nfs_server_address }}"
-    port: 2049
-    timeout: 60
+- name: Mount NFS share
+  ansible.builtin.command: "mount {{ nfs_client_mount_dir }}"
   when: nfs_mount_status.rc != 0
 
 - name: Wait for Database to become reachable
