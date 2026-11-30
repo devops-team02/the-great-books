@@ -1,4 +1,10 @@
 ---
+- name: Switch Ubuntu apt mirror to a faster regional mirror
+  ansible.builtin.replace:
+    path: /etc/apt/sources.list
+    regexp: 'http://archive\.ubuntu\.com/ubuntu'
+    replace: 'http://ua.archive.ubuntu.com/ubuntu'
+
 - name: Update and upgrade apt packages
   ansible.builtin.apt:
     upgrade: yes

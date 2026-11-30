@@ -47,8 +47,7 @@ async function loadTournamentsList() {
             const bannerClass = getHouseBannerClass(houseName);
             const houseLabel = houseName ? "House " + houseName : "Great House";
             const hostName = t.lord ? t.lord.username : "Unknown Lord";
-            const statusTag = t.is_started ? "In Progress (Closed)" : "Open for Entry";
-
+            const statusTag = t.is_ended ? "Finished" : (t.is_started ? "In Progress (Closed)" : "Open for Entry");
             return (
                 '<div class="knight-card">' +
                 '<div class="card-crest-bg ' + bannerClass + '">' +
@@ -126,6 +125,7 @@ async function loadTournamentDetail() {
     const tournamentId = parts[parts.length - 1];
 
     try {
+        const me = await apiFetch("/me");
         const t = await apiFetch("/tournaments/" + tournamentId);
 
         const houseName = t.lord ? t.lord.house_name : null;
@@ -154,9 +154,17 @@ async function loadTournamentDetail() {
                 actionArea.innerHTML = '<span class="role-badge">Registered</span>';
             } else if (isKnight && !t.is_started && !isFull) {
                 actionArea.innerHTML =
-                    '<button id="btn-join-tournament" class="btn-primary" style="margin-top: 0;" onclick="joinTournament(' + t.id + ')">' +
-                    'Join Tournament' +
-                    '</button>';
+                    '<form onsubmit="joinTournament(event, ' + t.id + ')" style="display:flex; gap:0.5rem; flex-wrap:wrap;">' +
+                    '<select id="join-discipline" class="filter-select" required>' +
+                    '<option value="" disabled selected>Select discipline...</option>' +
+                    '<option value="joust">Joust</option>' +
+                    '<option value="melee">Melee</option>' +
+                    '<option value="archery">Archery</option>' +
+                    '</select>' +
+                    '<input type="text" id="join-weapon" class="search-input" placeholder="Weapon" required>' +
+                    '<input type="text" id="join-armor" class="search-input" placeholder="Armor" required>' +
+                    '<button type="submit" id="btn-join-tournament" class="btn-primary" style="margin-top:0;">Join Tournament</button>' +
+                    '</form>';
             } else if (t.is_started) {
                 actionArea.innerHTML = '<span class="muted">Registration Closed</span>';
             } else if (isFull) {
@@ -192,30 +200,82 @@ async function loadTournamentDetail() {
                 '<div class="card-body">' +
                 '<div class="card-house">' + pHouseLabel + '</div>' +
                 '<div class="card-name">' + p.username + '</div>' +
+                '<div>Discipline: <b>' + (p.discipline || '') + '</b></div>' +
+                '<div>Weapon: <b>' + (p.weapon || '') + '</b></div>' +
+                '<div>Armor: <b>' + (p.armor || '') + '</b></div>' +
                 '<div class="muted" style="font-size: 0.8rem;">Joined: ' + formatLocalDate(p.joined_at) + '</div>' +
                 '</div>' +
                 '</div>'
             );
         }).join("");
+        const isFinished = t.duels && t.duels.length > 0;
+        const duelControls = document.getElementById("duel-controls");
+        if (me.id === t.lord.id && !isFinished && t.participants_count >= 2) {
+            duelControls.innerHTML =
+                '<button type="button" class="btn-primary" onclick="runTournamentRounds(' + t.id + ')">Start Tournament</button>';
+        } else {
+            duelControls.innerHTML = "";
+        }
+
+        const duelsList = document.getElementById("tournament-duels-list");
+        if (isFinished) {
+            const champion = t.duels[t.duels.length - 1].winner;
+            duelsList.innerHTML =
+                '<p style="margin-bottom: 0.75rem; color: var(--gold);"><b>Champion: ' + champion + '</b></p>' +
+                t.duels.map((d, idx) => {
+                    const gear = d.weapon ? ", " + d.weapon + ", " + d.armor : "";
+                    return '<p>Match ' + (idx + 1) + ': ' + d.challenger + ' vs ' + d.opponent + ' (' + d.discipline + gear + ') — Winner: <b>' + d.winner + '</b></p>';
+                }).join("");
+        } else {
+            duelsList.innerHTML = '<p class="muted">Tournament has not started yet.</p>';
+        }
+
     } catch (err) {
         showAlert(err.message, true);
         document.getElementById("detail-title").textContent = "Tournament Unavailable";
     }
 }
 
-async function joinTournament(tournamentId) {
+async function joinTournament(e, tournamentId) {
+    e.preventDefault();
     const btn = document.getElementById("btn-join-tournament");
     if (btn) btn.disabled = true;
 
+    const discipline = document.getElementById("join-discipline").value;
+    const weapon = document.getElementById("join-weapon").value;
+    const armor = document.getElementById("join-armor").value;
+
     try {
         const res = await apiFetch("/tournaments/" + tournamentId + "/join", {
-            method: "POST"
+            method: "POST",
+            body: JSON.stringify({ discipline, weapon, armor })
         });
         showAlert(res.message || "You have entered the tournament!");
         await loadTournamentDetail();
     } catch (err) {
         showAlert(err.message, true);
         if (btn) btn.disabled = false;
+    }
+}
+
+async function runTournamentRounds(tournamentId) {
+    try {
+        const res = await apiFetch("/tournaments/" + tournamentId + "/run", { method: "POST" });
+        const listHtml = res.matches.map(m => {
+            if (m.bye) {
+                return '<p>• <b>' + m.bye + '</b> passes to the next round automatically (bye)</p>';
+            }
+            const gear = m.weapon ? ", " + m.weapon + ", " + m.armor : "";
+            return '<p>Match ' + m.match + ': ' + m.knight1 + ' vs ' + m.knight2 + ' (' + m.discipline + gear + ') — Winner: <b>' + m.winner + '</b></p>';
+        }).join("");
+
+        showAlert("Tournament winner: " + res.winner + "!");
+        document.getElementById("duel-controls").innerHTML = "";
+        document.getElementById("tournament-duels-list").innerHTML =
+            '<p style="margin-bottom: 0.75rem; color: var(--gold); font-size: 1.1rem;"><b>Champion: ' + res.winner + '</b></p>' +
+            listHtml;
+    } catch (err) {
+        showAlert(err.message, true);
     }
 }
 

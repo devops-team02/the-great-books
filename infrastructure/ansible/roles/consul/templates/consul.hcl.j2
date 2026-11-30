@@ -1,0 +1,29 @@
+datacenter = "tournament-app-dc"
+node_name = "{{ inventory_hostname }}"
+data_dir = "/var/lib/consul"
+
+bind_addr = "{{ ansible_host }}"
+advertise_addr = "{{ ansible_host }}"
+client_addr = "0.0.0.0"
+
+log_level = "INFO"
+
+{% if consul_is_server %}
+server = true
+bootstrap_expect = 1
+
+ui_config {
+  enabled = true
+}
+{% else %}
+server = false
+retry_join = ["{{ hostvars[groups['consul_servers'][0]]['ansible_host'] }}"]
+{% endif %}
+
+ports {
+  dns      = 8600
+  http     = 8500
+  https    = -1
+  grpc     = -1
+  grpc_tls = -1
+}

@@ -1,23 +1,29 @@
-import os
-import random
-import hmac
 import hashlib
+import hmac
+import random
 from datetime import datetime
 from functools import wraps
-from flask import request, jsonify, make_response, current_app
-from werkzeug.utils import secure_filename
-from ..extensions import db
-from ..models import User, Session, Requests
+from pathlib import Path
 
-photo_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "static", "pictures")
+from flask import current_app, jsonify, make_response, request
+from werkzeug.utils import secure_filename
+
+from ..extensions import db
+from ..models import Requests, Session, User
+
+photo_path = Path(__file__).parent.parent / "static" / "pictures"
 
 
 def hash_ip(ip: str) -> str:
     if not ip:
         return ""
 
-    secret = current_app.config.get("IP_SECRET") or current_app.config.get("SECRET_KEY")
-    return hmac.new(secret.encode("utf-8"), ip.encode("utf-8"), hashlib.sha256).hexdigest()
+    secret = current_app.config.get("IP_SECRET") or current_app.config.get(
+        "SECRET_KEY"
+    )
+    return hmac.new(
+        secret.encode("utf-8"), ip.encode("utf-8"), hashlib.sha256
+    ).hexdigest()
 
 
 def get_client_ip():
@@ -34,8 +40,7 @@ def is_banished_ip():
 
     if ip_now:
         found_user = (
-            User.query
-            .join(Session, User.id == Session.user_id)
+            User.query.join(Session, User.id == Session.user_id)
             .filter(Session.ip_address == ip_now, User.nightwatch.is_(True))
             .first()
         )
@@ -54,8 +59,12 @@ def compare_ip():
     session_obj = Session.query.filter_by(id=token).first()
     if session_obj and session_obj.remember_me:
         return False
-    if session_obj and session_obj.ip_address and session_obj.ip_address != ip_now:
-        session_obj.expires_at = datetime.utcnow()
+    if (
+        session_obj
+        and session_obj.ip_address
+        and session_obj.ip_address != ip_now
+    ):
+        session_obj.expires_at = datetime.now()
         db.session.commit()
         return True
 
@@ -71,15 +80,19 @@ def save_uploaded_photo(photo, user_id, user_name):
 
     safe_user_name = secure_filename(user_name) or str(user_id)
     photo_name = f"{safe_user_name}-{random.randint(0, 100)}.jpg"
-    os.makedirs(photo_path, exist_ok=True)
-    with open(f"{photo_path}/{photo_name}", "wb") as f:
+    photo_path.mkdir(parents=True, exist_ok=True)
+    photo_file = photo_path / photo_name
+    with photo_file.open("wb") as f:
         f.write(photo.read())
+
 
     return photo_name
 
 
 def check_expired_requests():
-    expired = Requests.query.filter(Requests.expires_at <= datetime.utcnow()).all()
+    expired = Requests.query.filter(
+        Requests.expires_at <= datetime.now()
+    ).all()
     if not expired:
         return
     for req in expired:
@@ -105,7 +118,7 @@ def login_required(f):
             return resp
 
         session_obj = Session.query.filter_by(id=token).first()
-        if not session_obj or session_obj.expires_at <= datetime.utcnow():
+        if not session_obj or session_obj.expires_at <= datetime.now():
             return jsonify({"error": "Invalid or expired session"}), 401
 
         current_user = User.query.get(session_obj.user_id)
@@ -116,4 +129,5 @@ def login_required(f):
             return jsonify({"error": "Banished"}), 403
 
         return f(current_user, *args, **kwargs)
+
     return decorated
