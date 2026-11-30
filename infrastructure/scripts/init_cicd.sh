@@ -82,7 +82,7 @@ jobs:
   - script: >
       pipelineJob('deploy-app') {
         triggers {
-          scm('* * * * *')
+          scm('*/10 * * * *')
         }
         definition {
           cpsScm {
