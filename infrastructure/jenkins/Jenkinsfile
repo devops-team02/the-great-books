@@ -46,10 +46,7 @@ pipeline {
             echo '  Deploy Pipeline Failed! Check logs above.'
         }
         always {
-            cleanWs cleanWhenFailure: false,
-                    cleanWhenUnstable: false,
-                    cleanWhenAborted: false,
-                    deleteDirs: true
+            deleteDir()
         }
     }
 }
