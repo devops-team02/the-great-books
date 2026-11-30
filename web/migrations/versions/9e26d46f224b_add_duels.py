@@ -12,9 +12,8 @@ Create Date: 2026-11-29 20:31:57.096132
 
 """
 
-from alembic import op
-
 import sqlalchemy as sa
+from alembic import op
 
 
 
@@ -51,7 +50,9 @@ def upgrade():
     sa.PrimaryKeyConstraint('id')
     )
     with op.batch_alter_table('stats', schema=None) as batch_op:
-        batch_op.add_column(sa.Column('victories', sa.Integer(), nullable=True))
+        batch_op.add_column(
+            sa.Column('victories', sa.Integer(), nullable=True)
+        )
         batch_op.add_column(sa.Column('defeats', sa.Integer(), nullable=True))
 
     # ### end Alembic commands ###
