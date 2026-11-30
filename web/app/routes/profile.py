@@ -1,11 +1,13 @@
 import os
 import secrets
 from datetime import datetime, timedelta
-from flask import Blueprint, request, jsonify
-from werkzeug.security import generate_password_hash, check_password_hash
+
+from flask import Blueprint, jsonify, request
+from werkzeug.security import check_password_hash, generate_password_hash
+
 from ..extensions import db
-from ..models import User, Role, House, Stat, Requests, Duel
-from .utils import login_required, save_uploaded_photo, check_expired_requests
+from ..models import Duel, House, Requests, Role, Stat, User
+from .utils import check_expired_requests, login_required, save_uploaded_photo
 
 profile_bp = Blueprint("profile", __name__, url_prefix="/api")
 
@@ -18,53 +20,91 @@ def health_check():
 @profile_bp.route("/roles", methods=["GET"])
 def get_roles():
     roles = Role.query.all()
-    return jsonify([{"id": r.id, "role_name": r.role_name} for r in roles]), 200
+    return jsonify(
+        [{"id": r.id, "role_name": r.role_name} for r in roles]
+    ), 200
 
 
 @profile_bp.route("/me", methods=["GET"])
 @login_required
 def get_me(current_user):
     check_expired_requests()
-    role_name = current_user.role.role_name.lower() if current_user.role else ""
+    role_name = (
+        current_user.role.role_name.lower() if current_user.role else ""
+    )
     is_knight = role_name == "knight"
     active_req = Requests.query.filter_by(user_id=current_user.id).first()
-    duels = Duel.query.filter((Duel.challenger_id == current_user.id) | (Duel.opponent_id == current_user.id)).all()
+    duels = Duel.query.filter(
+        (Duel.challenger_id == current_user.id)
+        | (Duel.opponent_id == current_user.id)
+    ).all()
     duel_history = []
     for d in duels:
-        other = d.opponent if d.challenger_id == current_user.id else d.challenger
-        duel_history.append({
-            "opponent": other.username,
-            "discipline": d.discipline,
-            "weapon": d.weapon or "",
-            "armor": d.armor or "",
-            "result": "Win" if d.winner_id == current_user.id else "Loss",
-        })
-    return jsonify({
-        "id": current_user.id,
-        "username": current_user.username,
-        "role": current_user.role.role_name,
-        "house_id": current_user.house_id,
-        "pending_request_house_id": active_req.house_id if active_req else None,
-        "photo_url": current_user.photo_url,
-        "is_white_knight": current_user.is_white_knight,
-        "stats": {
-            "strength": current_user.stats.strength if current_user.stats else 0,
-            "defense": current_user.stats.defense if current_user.stats else 0,
-            "endurance": current_user.stats.endurance if current_user.stats else 0,
-        },
-        "gossip_key": current_user.stats.key if (is_knight and current_user.stats) else None,
-        "next_key": current_user.stats.next_key.isoformat() if (is_knight and current_user.stats and current_user.stats.next_key) else None,
-        "gossip_target_id": current_user.stats.gossip_target_id if (is_knight and current_user.stats) else None,
-        "victories": current_user.stats.victories if current_user.stats else 0,
-        "defeats": current_user.stats.defeats if current_user.stats else 0,
-        "duels": duel_history,
-    }), 200
+        other = (
+            d.opponent if d.challenger_id == current_user.id else d.challenger
+        )
+        duel_history.append(
+            {
+                "opponent": other.username,
+                "discipline": d.discipline,
+                "weapon": d.weapon or "",
+                "armor": d.armor or "",
+                "result": "Win" if d.winner_id == current_user.id else "Loss",
+            }
+        )
+
+    return jsonify(
+        {
+            "id": current_user.id,
+            "username": current_user.username,
+            "role": current_user.role.role_name,
+            "house_id": current_user.house_id,
+            "pending_request_house_id": active_req.house_id
+            if active_req
+            else None,
+            "photo_url": current_user.photo_url,
+            "is_white_knight": current_user.is_white_knight,
+            "stats": {
+                "strength": current_user.stats.strength
+                if current_user.stats
+                else 0,
+                "defense": current_user.stats.defense
+                if current_user.stats
+                else 0,
+                "endurance": current_user.stats.endurance
+                if current_user.stats
+                else 0,
+            },
+            "gossip_key": current_user.stats.key
+            if (is_knight and current_user.stats)
+            else None,
+            "next_key": current_user.stats.next_key.isoformat()
+            if (
+                is_knight
+                and current_user.stats
+                and current_user.stats.next_key
+            )
+            else None,
+            "gossip_target_id": current_user.stats.gossip_target_id
+            if (is_knight and current_user.stats)
+            else None,
+            "victories": current_user.stats.victories
+            if current_user.stats
+            else 0,
+            "defeats": current_user.stats.defeats
+            if current_user.stats
+            else 0,
+            "duels": duel_history,
+        }
+    ), 200
 
 
 @profile_bp.route("/me", methods=["PUT", "PATCH"])
 @login_required
 def update_me(current_user):
-    is_multipart = request.content_type and "multipart/form-data" in request.content_type
+    is_multipart = (
+        request.content_type and "multipart/form-data" in request.content_type
+    )
     data = request.form if is_multipart else (request.get_json() or {})
 
     if "username" in data:
@@ -72,15 +112,24 @@ def update_me(current_user):
         if not new_username:
             return jsonify({"error": "Username cannot be empty"}), 400
         if len(new_username) < 5 or len(new_username) > 20:
-            return jsonify({"error": "Username must be between 5 and 20 characters long"}), 400
-        existing = User.query.filter(User.username == new_username, User.id != current_user.id).first()
+            return jsonify(
+                {"error": "Username must be between 5 and 20 characters long"}
+            ), 400
+        existing = User.query.filter(
+            User.username == new_username, User.id != current_user.id
+        ).first()
         if existing:
             return jsonify({"error": "Username already taken"}), 409
         current_user.username = new_username
 
     if "house_id" in data:
-        if not current_user.role or current_user.role.role_name.lower() != "noble":
-            return jsonify({"error": "Only Nobles can choose or change their Sworn House"}), 403
+        if (
+            not current_user.role
+            or current_user.role.role_name.lower() != "noble"
+        ):
+            return jsonify(
+                {"error": "Only Nobles can choose or change their Sworn House"}
+            ), 403
 
         raw_house = data.get("house_id")
         if raw_house is None or str(raw_house).strip() == "":
@@ -99,17 +148,27 @@ def update_me(current_user):
     photo_file = request.files.get("photo") if is_multipart else None
     if photo_file and photo_file.filename:
         allowed_exts = {"png", "jpg", "jpeg", "webp"}
-        ext = photo_file.filename.rsplit(".", 1)[-1].lower() if "." in photo_file.filename else ""
+        ext = (
+            photo_file.filename.rsplit(".", 1)[-1].lower()
+            if "." in photo_file.filename
+            else ""
+        )
         if ext not in allowed_exts:
-            return jsonify({"error": "Invalid format. Please choose PNG, JPG, or WEBP."}), 400
+            return jsonify(
+                {"error": "Invalid format. Please choose PNG, JPG, or WEBP."}
+            ), 400
 
         photo_file.seek(0, os.SEEK_END)
         file_size = photo_file.tell()
         photo_file.seek(0)
         if file_size > 5 * 1024 * 1024:
-            return jsonify({"error": "Image is too large. Maximum size is 5 MB."}), 400
+            return jsonify(
+                {"error": "Image is too large. Maximum size is 5 MB."}
+            ), 400
 
-        encoded_url = save_uploaded_photo(photo_file, current_user.id, current_user.username)
+        encoded_url = save_uploaded_photo(
+            photo_file, current_user.id, current_user.username
+        )
         if not encoded_url:
             return jsonify({"error": "Failed to process uploaded image."}), 400
         current_user.photo_url = encoded_url
@@ -119,56 +178,74 @@ def update_me(current_user):
     if data.get("new_password"):
         current_password = data.get("current_password", "")
         new_password = str(data["new_password"])
-        if not current_password or not check_password_hash(current_user.password, current_password):
+        if not current_password or not check_password_hash(
+            current_user.password, current_password
+        ):
             return jsonify({"error": "Current password is incorrect"}), 400
         if len(new_password) < 8 or len(new_password) > 20:
-            return jsonify({"error": "New password must be between 8 and 20 characters long"}), 400
+            return jsonify(
+                {
+                    "error": "New password must be between \
+                    8 and 20 characters long"
+                }
+            ), 400
         current_user.password = generate_password_hash(new_password)
 
     db.session.commit()
 
-    return jsonify({
-        "message": "Profile updated successfully",
-        "user": {
-            "id": current_user.id,
-            "username": current_user.username,
-            "role": current_user.role.role_name,
-            "house_id": current_user.house_id,
-            "photo_url": current_user.photo_url,
-            "is_white_knight": current_user.is_white_knight,
+    return jsonify(
+        {
+            "message": "Profile updated successfully",
+            "user": {
+                "id": current_user.id,
+                "username": current_user.username,
+                "role": current_user.role.role_name,
+                "house_id": current_user.house_id,
+                "photo_url": current_user.photo_url,
+                "is_white_knight": current_user.is_white_knight,
+            },
         }
-    }), 200
+    ), 200
 
 
 @profile_bp.route("/me/gossip-key", methods=["POST"])
 @login_required
 def update_gossip_key(current_user):
-    role_name = current_user.role.role_name.lower() if current_user.role else ""
+    role_name = (
+        current_user.role.role_name.lower() if current_user.role else ""
+    )
     if role_name != "knight":
-        return jsonify({"error": "Only knights can generate a gossip key."}), 403
+        return jsonify(
+            {"error": "Only knights can generate a gossip key."}
+        ), 403
 
     stat = current_user.stats
     if not stat:
         stat = Stat(user_id=current_user.id)
         db.session.add(stat)
 
-    now = datetime.utcnow()
+    now = datetime.now()
     if stat.next_key and now < stat.next_key:
         remaining = stat.next_key - now
         hours, remainder = divmod(int(remaining.total_seconds()), 3600)
         minutes = remainder // 60
-        return jsonify({
-            "error": f"Key cannot be updated yet. Try again in {hours}h {minutes}m.",
-            "next_key": stat.next_key.isoformat()
-        }), 429
+        return jsonify(
+            {
+                "error": f"Key cannot be updated yet. \
+                Try again in {hours}h {minutes}m.",
+                "next_key": stat.next_key.isoformat(),
+            }
+        ), 429
 
     stat.key = secrets.token_hex(8)
     stat.next_key = now + timedelta(days=1)
     stat.gossip_target_id = None
     db.session.commit()
 
-    return jsonify({
-        "message": "Gossip key updated",
-        "gossip_key": stat.key,
-        "next_key": stat.next_key.isoformat()
-    }), 200
+    return jsonify(
+        {
+            "message": "Gossip key updated",
+            "gossip_key": stat.key,
+            "next_key": stat.next_key.isoformat(),
+        }
+    ), 200
