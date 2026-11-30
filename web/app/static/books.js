@@ -137,7 +137,20 @@ function renderCharacterCard(person, bookRole) {
         statsSectionHtml = '<div class="card-stats">' + statsHtml + '</div>';
     }
 
-    const targetRole = person.role ? person.role.toLowerCase() : "";
+    if (isKnightViewer && bookRole === "knight" && !isSelf) {
+        statsSectionHtml +=
+            '<button type="button" class="btn-primary" style="margin-top:0.5rem;width:100%;" onclick="toggleDuelForm(' + person.id + ')">Duel</button>' +
+            '<div id="duel-form-' + person.id + '" class="hidden" style="margin-top:0.5rem;display:flex;flex-direction:column;gap:0.4rem;">' +
+            '<select id="duel-disc-' + person.id + '" class="filter-select">' +
+            '<option value="joust">Joust</option>' +
+            '<option value="melee">Melee</option>' +
+            '<option value="archery">Archery</option>' +
+            '</select>' +
+            '<input type="text" id="duel-weapon-' + person.id + '" class="search-input" placeholder="Weapon" style="padding:0.4rem;">' +
+            '<input type="text" id="duel-armor-' + person.id + '" class="search-input" placeholder="Armor" style="padding:0.4rem;">' +
+            '<button type="button" class="btn-primary" style="margin:0;" onclick="challengeKnight(' + person.id + ')">Fight!</button>' +
+            '</div>';
+    }
 
     return (
         '<div class="knight-card">' +
@@ -157,6 +170,10 @@ function renderCharacterCard(person, bookRole) {
 
 function toggleGossipForm(targetId) {
     const form = document.getElementById("gossip-form-" + targetId);
+    if (form) form.classList.toggle("hidden");
+}
+function toggleDuelForm(targetId) {
+    const form = document.getElementById("duel-form-" + targetId);
     if (form) form.classList.toggle("hidden");
 }
 
@@ -185,4 +202,27 @@ async function submitGossip(targetId) {
 document.addEventListener("DOMContentLoaded", async () => {
     if (window.coreInitPromise) await window.coreInitPromise;
     await loadRealmRoster();
+    await loadRecentDuels();
 });
+
+async function loadRecentDuels() {
+    const box = document.getElementById("knights-duels-list");
+    if (!box) return;
+    const duels = await apiFetch("/duels");
+    box.innerHTML = duels.length
+        ? duels.map(d => `<p>${d.challenger} vs ${d.opponent} (${d.discipline}${d.weapon ? `, ${d.weapon}, ${d.armor}` : ""}) — Winner: <b>${d.winner}</b></p>`).join("")
+        : "<p class='muted'>No duels yet.</p>";
+}
+
+async function challengeKnight(id) {
+    const discipline = document.getElementById("duel-disc-" + id).value;
+    const weapon = document.getElementById("duel-weapon-" + id).value.trim();
+    const armor = document.getElementById("duel-armor-" + id).value.trim();
+    try {
+        const res = await apiFetch("/duels", { method: "POST", body: JSON.stringify({ opponent_id: id, discipline, weapon, armor }) });
+        showAlert(res.message);
+        await loadRecentDuels();
+    } catch (err) {
+        showAlert(err.message, true);
+    }
+}

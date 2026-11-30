@@ -1,4 +1,5 @@
 from .auth import auth_bp
+from .duels import duels_bp
 from .houses import houses_bp
 from .knights import knights_bp
 from .lords import lords_bp
@@ -15,3 +16,4 @@ def register_blueprints(app):
     app.register_blueprint(knights_bp)
     app.register_blueprint(lords_bp)
     app.register_blueprint(tournaments_bp)
+    app.register_blueprint(duels_bp)
