@@ -1,0 +1,29 @@
+---
+- name: Provision app image
+  hosts: all
+  become: true
+  tasks:
+    - name: Install Python
+      ansible.builtin.apt:
+        name:
+          - nginx
+          - python3 # however if it is built-in ubuntu/jammy
+          - python3-pip
+          - python3-venv
+          - libpq-dev
+          - rsync
+          - nfs-common
+        state: present
+        update_cache: true
+      environment:
+        DEBIAN_FRONTEND: noninteractive
+
+    - name: Ensure wheels directory exists
+      ansible.builtin.file:
+        path: /opt/wheels
+        state: directory
+        mode: "0755"
+
+    - name: Download gunicorn # just dowloads it, not installing.
+      ansible.builtin.shell:
+        cmd: python3 -m pip download -d /opt/wheels gunicorn

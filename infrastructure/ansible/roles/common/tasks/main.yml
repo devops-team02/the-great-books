@@ -5,6 +5,11 @@
     regexp: 'http://archive\.ubuntu\.com/ubuntu'
     replace: 'http://ua.archive.ubuntu.com/ubuntu'
 
+- name: Update and upgrade apt packages
+  ansible.builtin.apt:
+    upgrade: yes
+    update_cache: yes
+
 - name: Update apt packages metadata and install common packages
   ansible.builtin.apt:
     name:
@@ -14,6 +19,7 @@
       - unzip
       - iptables
       - iptables-persistent
+      - netfilter-persistent
     state: present
     update_cache: true
     cache_valid_time: 3600
@@ -60,7 +66,6 @@
     jump: ACCEPT
     comment: "Allow Jenkins web interface"
     state: present
-  when: inventory_hostname in groups['control_nodes']
   notify: Save firewall rules
 
 - name: Set firewall default policies

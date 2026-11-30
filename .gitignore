@@ -6,4 +6,5 @@ __pycache__/
 .env
 *.env
 !.env.example
-ssh-keys
+ssh-keys/
+infrastructure/packer/builds/
