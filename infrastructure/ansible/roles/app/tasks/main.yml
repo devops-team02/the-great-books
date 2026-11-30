@@ -106,10 +106,6 @@
     timeout: 60
   when: nfs_mount_status.rc != 0
 
-- name: Mount NFS share
-  ansible.builtin.command: "mount {{ nfs_client_mount_dir }}"
-  when: nfs_mount_status.rc != 0
-
 - name: Wait for Database to become reachable
   ansible.builtin.wait_for:
     host: "{{ db_host }}"
