@@ -3,7 +3,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 
 from .config import Config
 from .extensions import cors, db, migrate
-from .models import House, Role
+from .models import Role
 from .routes import register_blueprints
 
 
