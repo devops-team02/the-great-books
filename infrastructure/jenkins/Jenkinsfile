@@ -19,7 +19,6 @@ pipeline {
             steps {
                 sh '''
                     #!/usr/bin/env bash
-                    set -euo pipefail
                     set -a
                     source <(tr -d '\r' < /var/lib/jenkins/secrets/.env)
                     set +a
