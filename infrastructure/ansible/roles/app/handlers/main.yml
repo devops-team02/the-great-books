@@ -1,0 +1,17 @@
+---
+- name: Reload Nginx
+  ansible.builtin.systemd:
+    name: nginx
+    state: reloaded
+
+- name: Restart Web Service
+  ansible.builtin.systemd:
+    name: web
+    state: restarted
+  notify: Reload Consul
+
+- name: Reload Consul
+  ansible.builtin.command: consul reload
+
+- name: Save firewall rules
+  ansible.builtin.command: netfilter-persistent save

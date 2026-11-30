@@ -1,15 +1,21 @@
 ---
 - name: Install common packages on all hosts
-  hosts: all
+  hosts: "all:!control_nodes"
   become: true
   roles:
   - common
 
 - name: Configure Consul server
-  hosts: consul_servers
+  hosts: "all:!control_nodes"
   become: true
   roles:
   - consul
+
+- name: Configure PostgreSQL database server
+  hosts: database_servers
+  become: true
+  roles:
+    - postgresql
 
 - name: Configure Nginx load balancer
   hosts: load_balancers
@@ -17,8 +23,8 @@
   roles:
   - nginx
 
-- name: Configure PostgreSQL database server
-  hosts: database_servers
+- name: Configure Application server
+  hosts: application_servers
   become: true
   roles:
-    - postgresql
+  - app
