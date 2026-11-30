@@ -25,7 +25,7 @@ def provision_ansible_access(vm)
 end
 
 Vagrant.configure("2") do |config|
-  config.vm.box = "the-great-books-base"
+  config.vm.box = "ubuntu/jammy64"
 
   config.vm.synced_folder ".", "/vagrant", disabled: true
 
@@ -47,7 +47,6 @@ Vagrant.configure("2") do |config|
 
   # 3. Database Server
   config.vm.define "DB" do |app|
-    app.vm.box = "the-great-books-db"
     app.vm.hostname = "db"
     app.vm.network "private_network", ip: "192.168.56.4"
 
@@ -63,7 +62,6 @@ Vagrant.configure("2") do |config|
       source: "../.env",
       destination: "/tmp/.env"
 
-    app.vm.provision "shell", path: "scripts/init_db.sh"
   end
 
   # 4. Application Servers
@@ -95,7 +93,6 @@ Vagrant.configure("2") do |config|
 
   # 5. Load Balancer & NFS Server
   config.vm.define "LB" do |app|
-    app.vm.box = "the-great-books-lb"
     app.vm.hostname = "lb"
     app.vm.network "private_network", ip: "192.168.56.10"
 
@@ -115,7 +112,6 @@ Vagrant.configure("2") do |config|
 
   # 1. CI-CD (Ansible Control Node & Jenkins)
   config.vm.define "CI-CD" do |app|
-    app.vm.box = "the-great-books-cicd"
     app.vm.hostname = "ci-cd"
     app.vm.network "private_network", ip: "192.168.56.6"
     app.vm.network "forwarded_port",
@@ -130,31 +126,28 @@ Vagrant.configure("2") do |config|
       vb.linked_clone = true
     end
     provision_ansible_access(app)
-    # Provision private SSH key and .env for Ansible and Jenkins
+
     app.vm.provision "file",
       source: "./ssh-keys/ansible_key",
       destination: "/tmp/ansible_key"
     app.vm.provision "file",
       source: "../.env",
       destination: "/tmp/.env"
-    app.vm.provision "shell", path: "scripts/init_cicd.sh"
+
+
     app.vm.provision "shell", inline: <<-SHELL
       mkdir -p /home/vagrant/.ssh
       cp /tmp/ansible_key /home/vagrant/.ssh/ansible_key
       chown vagrant:vagrant /home/vagrant/.ssh/ansible_key
       chmod 600 /home/vagrant/.ssh/ansible_key
+    SHELL
 
-      mkdir -p /var/lib/jenkins/.ssh /var/lib/jenkins/secrets
-      cp /tmp/ansible_key /var/lib/jenkins/.ssh/ansible_key
-      cp /tmp/.env /var/lib/jenkins/secrets/.env
-      chown -R jenkins:jenkins /var/lib/jenkins/.ssh /var/lib/jenkins/secrets
-      chmod 700 /var/lib/jenkins/.ssh
-      chmod 600 /var/lib/jenkins/.ssh/ansible_key /var/lib/jenkins/secrets/.env
 
+    app.vm.provision "shell", path: "scripts/init_cicd.sh"
+
+
+    app.vm.provision "shell", inline: <<-SHELL
       rm -f /tmp/ansible_key /tmp/.env
     SHELL
-    app.vm.provision "file",
-      source: "./jenkins",
-      destination: "/home/vagrant/jenkins"
   end
 end

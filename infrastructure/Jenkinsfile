@@ -1,0 +1,70 @@
+pipeline {
+    agent any
+
+    environment {
+        ENV_FILE = '/var/lib/jenkins/secrets/.env'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Load Environment') {
+            steps {
+                script {
+                    def databaseEnvironment = sh(
+                        script: '''
+                            set -eu
+                            set +x
+                            set -a
+                            . "$ENV_FILE"
+                            set +a
+                            : "${DB_NAME:?DB_NAME is required in $ENV_FILE}"
+                            : "${DB_USER:?DB_USER is required in $ENV_FILE}"
+                            : "${DB_PASS:?DB_PASS is required in $ENV_FILE}"
+                            printf '%s\\n%s\\n%s\\n' "$DB_NAME" "$DB_USER" "$DB_PASS"
+                        ''',
+                        returnStdout: true
+                    ).readLines()
+
+                    if (databaseEnvironment.size() != 3) {
+                        error('Expected DB_NAME, DB_USER and DB_PASS in Jenkins environment file')
+                    }
+
+                    env.DB_NAME = databaseEnvironment[0]
+                    env.DB_USER = databaseEnvironment[1]
+                    env.DB_PASS = databaseEnvironment[2]
+                }
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                ansiblePlaybook(
+                    playbook: 'infrastructure/ansible/site.yml',
+                    inventory: 'infrastructure/ansible/inventory/hosts.yml',
+                    credentialsId: 'ansible-ssh-key',
+                    disableHostKeyChecking: true,
+                    colorized: true,
+                    extras: "-e env_file_path=${ENV_FILE} -v"
+                )
+            }
+        }
+
+    }
+
+    post {
+        success {
+            echo '  Deploy Pipeline Finished Successfully!'
+        }
+        failure {
+            echo '  Deploy Pipeline Failed! Check logs above.'
+        }
+        always {
+            deleteDir()
+        }
+    }
+}

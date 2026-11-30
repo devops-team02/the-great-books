@@ -36,10 +36,13 @@ apt-get install -y jenkins
 echo "Creating Ansible directory"
 mkdir -p /etc/ansible
 
-echo "Preparing SSH-directory for Jenkins"
-mkdir -p /var/lib/jenkins/.ssh
+echo "Preparing SSH-directory and secrets for Jenkins"
+mkdir -p /var/lib/jenkins/.ssh /var/lib/jenkins/secrets
+cp /tmp/ansible_key /var/lib/jenkins/.ssh/ansible_key
+cp /tmp/.env /var/lib/jenkins/secrets/.env
+chown -R jenkins:jenkins /var/lib/jenkins/.ssh /var/lib/jenkins/secrets
 chmod 700 /var/lib/jenkins/.ssh
-chown -R jenkins:jenkins /var/lib/jenkins/.ssh
+chmod 600 /var/lib/jenkins/.ssh/ansible_key /var/lib/jenkins/secrets/.env
 
 echo "Setting up firewall for Jenkins"
 iptables -C INPUT -p tcp --dport 8080 -j ACCEPT 2>/dev/null || iptables -A INPUT -p tcp --dport 8080 -j ACCEPT
@@ -61,7 +64,7 @@ curl -fsSL "https://github.com/jenkinsci/plugin-installation-manager-tool/releas
 java -jar /tmp/jenkins-plugin-manager.jar \
   --war /usr/share/java/jenkins.war \
   --plugin-download-directory /var/lib/jenkins/plugins \
-  --plugins configuration-as-code job-dsl workflow-aggregator git credentials-binding ssh-agent
+  --plugins configuration-as-code job-dsl workflow-aggregator git credentials-binding ssh-agent ansible
 
 rm -f /tmp/jenkins-plugin-manager.jar
 
@@ -78,11 +81,23 @@ jenkins:
     loggedInUsersCanDoAnything:
       allowAnonymousRead: false
 
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - basicSSHUserPrivateKey:
+              scope: GLOBAL
+              id: "ansible-ssh-key"
+              username: "vagrant"
+              privateKeySource:
+                directEntry:
+                  privateKey: "\${readFile:/var/lib/jenkins/.ssh/ansible_key}"
+
 jobs:
   - script: >
       pipelineJob('deploy-app') {
         triggers {
-          scm('*/10 * * * *')
+          scm('H/10 * * * *')
         }
         definition {
           cpsScm {
@@ -94,7 +109,7 @@ jobs:
                 branch('*/main')
               }
             }
-            scriptPath('infrastructure/jenkins/Jenkinsfile')
+            scriptPath('infrastructure/Jenkinsfile')
           }
         }
       }
