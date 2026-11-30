@@ -6,8 +6,11 @@ if [ ! -f /tmp/.env ]; then
   exit 1
 fi
 
+tr -d '\r' < /tmp/.env > /tmp/.env.lf
+mv /tmp/.env.lf /tmp/.env
+
 set -a
-source <(tr -d '\r' < /tmp/.env)
+source /tmp/.env
 set +a
 
 : "${JENKINS_USER:?JENKINS_USER is required in .env}"
