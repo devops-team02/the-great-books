@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from flask import Blueprint, request, jsonify
 from werkzeug.security import generate_password_hash, check_password_hash
 from ..extensions import db
-from ..models import User, Role, House, Stat, Requests
+from ..models import User, Role, House, Stat, Requests, Duel
 from .utils import login_required, save_uploaded_photo, check_expired_requests
 
 profile_bp = Blueprint("profile", __name__, url_prefix="/api")
@@ -28,7 +28,17 @@ def get_me(current_user):
     role_name = current_user.role.role_name.lower() if current_user.role else ""
     is_knight = role_name == "knight"
     active_req = Requests.query.filter_by(user_id=current_user.id).first()
-
+    duels = Duel.query.filter((Duel.challenger_id == current_user.id) | (Duel.opponent_id == current_user.id)).all()
+    duel_history = []
+    for d in duels:
+        other = d.opponent if d.challenger_id == current_user.id else d.challenger
+        duel_history.append({
+            "opponent": other.username,
+            "discipline": d.discipline,
+            "weapon": d.weapon or "",
+            "armor": d.armor or "",
+            "result": "Win" if d.winner_id == current_user.id else "Loss",
+        })
     return jsonify({
         "id": current_user.id,
         "username": current_user.username,
@@ -45,6 +55,9 @@ def get_me(current_user):
         "gossip_key": current_user.stats.key if (is_knight and current_user.stats) else None,
         "next_key": current_user.stats.next_key.isoformat() if (is_knight and current_user.stats and current_user.stats.next_key) else None,
         "gossip_target_id": current_user.stats.gossip_target_id if (is_knight and current_user.stats) else None,
+        "victories": current_user.stats.victories if current_user.stats else 0,
+        "defeats": current_user.stats.defeats if current_user.stats else 0,
+        "duels": duel_history,
     }), 200
 
 

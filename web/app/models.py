@@ -64,6 +64,8 @@ class Stat(db.Model):
     key = db.Column(db.String(64), nullable=True)
     next_key = db.Column(db.DateTime, nullable=True)
     gossip_target_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
+    victories = db.Column(db.Integer, default=0)
+    defeats = db.Column(db.Integer, default=0)
 
     __table_args__ = (
         CheckConstraint("strength >= 0 AND strength <= 20", name="check_strength"),
@@ -133,3 +135,19 @@ class Participant(db.Model):
     __table_args__ = (
         db.UniqueConstraint("tournament_id", "knight_id", name="uq_tournament_user"),
     )
+
+class Duel(db.Model):
+    __tablename__ = "duels"
+
+    id = db.Column(db.Integer, primary_key=True)
+    challenger_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    opponent_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    winner_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    discipline = db.Column(db.String(30), nullable=False)
+    weapon = db.Column(db.String(50), nullable=True)
+    armor = db.Column(db.String(50), nullable=True)
+    tournament_id = db.Column(db.Integer, db.ForeignKey("tournaments.id"), nullable=True)
+
+    challenger = db.relationship("User", foreign_keys=[challenger_id])
+    opponent = db.relationship("User", foreign_keys=[opponent_id])
+    winner = db.relationship("User", foreign_keys=[winner_id])

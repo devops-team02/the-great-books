@@ -1,7 +1,7 @@
 from datetime import datetime
 from flask import Blueprint, request, jsonify
 from ..extensions import db
-from ..models import Tournament, Participant
+from ..models import Tournament, Participant, Duel
 from .utils import login_required
 
 tournaments_bp = Blueprint("tournaments", __name__, url_prefix="/api/tournaments")
@@ -11,7 +11,7 @@ tournaments_bp = Blueprint("tournaments", __name__, url_prefix="/api/tournaments
 @login_required
 def get_tournaments(current_user):
     now = datetime.utcnow()
-    tournaments = (Tournament.query.filter(Tournament.end_date > now).order_by(Tournament.start_date.asc()).all())
+    tournaments = Tournament.query.order_by(Tournament.start_date.desc()).all()
     result = []
     for t in tournaments:
         lord_house_name = t.lord.house.name if (t.lord and t.lord.house) else None
@@ -23,13 +23,13 @@ def get_tournaments(current_user):
             "end_date": t.end_date.isoformat(),
             "participants_count": len(t.participants),
             "is_started": now >= t.start_date,
+            "is_ended": now >= t.end_date,
             "lord": {
                 "id": t.lord.id if t.lord else None,
                 "username": t.lord.username if t.lord else "Unknown",
                 "house_name": lord_house_name,
             },
         })
-
     return jsonify(result), 200
 
 
@@ -103,9 +103,6 @@ def get_tournament_detail(current_user, tournament_id):
         return jsonify({"error": "Tournament not found"}), 404
 
     now = datetime.utcnow()
-    if now >= t.end_date:
-        return jsonify({"error": "Tournament has already ended"}), 404
-
     participants_list = []
     for p in t.participants:
         knight = p.knight
@@ -125,6 +122,16 @@ def get_tournament_detail(current_user, tournament_id):
 
     is_joined = any(p.knight_id == current_user.id for p in t.participants)
 
+    duels = Duel.query.filter_by(tournament_id=t.id).all()
+    duels_list = [{
+        "challenger": d.challenger.username,
+        "opponent": d.opponent.username,
+        "winner": d.winner.username,
+        "discipline": d.discipline,
+        "weapon": d.weapon or "",
+        "armor": d.armor or "",
+    } for d in duels]
+
     return jsonify({
         "id": t.id,
         "tournament_date": t.tournament_date,
@@ -140,6 +147,7 @@ def get_tournament_detail(current_user, tournament_id):
             "house_name": t.lord.house.name if (t.lord and t.lord.house) else None,
         },
         "participants": participants_list,
+        "duels": duels_list,
     }), 200
 
 
