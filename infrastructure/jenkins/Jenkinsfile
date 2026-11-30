@@ -18,10 +18,10 @@ pipeline {
         stage('Deploy') {
             steps {
                 sh '''
-                    set -eu
-                    set +x
+                    #!/usr/bin/env bash
+                    set -euo pipefail
                     set -a
-                    . "$ENV_FILE"
+                    source <(tr -d '\r' < /var/lib/jenkins/secrets/.env)
                     set +a
                     : "${DB_NAME:?DB_NAME is required in $ENV_FILE}"
                     : "${DB_USER:?DB_USER is required in $ENV_FILE}"
