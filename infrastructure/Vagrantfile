@@ -31,54 +31,6 @@ Vagrant.configure("2") do |config|
 
   config.vm.boot_timeout = 600
 
-  # 1. CI-CD (Ansible Control Node & Jenkins)
-  config.vm.define "CI-CD" do |app|
-    app.vm.box = "the-great-books-cicd"
-    app.vm.hostname = "ci-cd"
-    app.vm.network "private_network", ip: "192.168.56.6"
-    app.vm.network "forwarded_port",
-      guest: 8080,
-      host: 8081,
-      host_ip: "127.0.0.1"
-
-    app.vm.provider "virtualbox" do |vb|
-      vb.name = "Vagrant-CI-CD"
-      vb.cpus = 4
-      vb.memory = 4096
-      vb.linked_clone = true
-    end
-    provision_ansible_access(app)
-    # Provision private SSH key and .env for Ansible and Jenkins
-    app.vm.provision "file",
-      source: "./ssh-keys/ansible_key",
-      destination: "/tmp/ansible_key"
-    app.vm.provision "file",
-      source: "../.env",
-      destination: "/tmp/.env"
-    app.vm.provision "shell", path: "scripts/init_cicd.sh"
-    app.vm.provision "shell", inline: <<-SHELL
-      mkdir -p /home/vagrant/.ssh
-      cp /tmp/ansible_key /home/vagrant/.ssh/ansible_key
-      chown vagrant:vagrant /home/vagrant/.ssh/ansible_key
-      chmod 600 /home/vagrant/.ssh/ansible_key
-
-      mkdir -p /var/lib/jenkins/.ssh /var/lib/jenkins/secrets
-      cp /tmp/ansible_key /var/lib/jenkins/.ssh/ansible_key
-      cp /tmp/.env /var/lib/jenkins/secrets/.env
-      chown -R jenkins:jenkins /var/lib/jenkins/.ssh /var/lib/jenkins/secrets
-      chmod 700 /var/lib/jenkins/.ssh
-      chmod 600 /var/lib/jenkins/.ssh/ansible_key /var/lib/jenkins/secrets/.env
-
-      rm -f /tmp/ansible_key /tmp/.env
-    SHELL
-    app.vm.provision "file",
-      source: "./ansible",
-      destination: "/home/vagrant/ansible"
-    app.vm.provision "file",
-      source: "./jenkins",
-      destination: "/home/vagrant/jenkins"
-  end
-
   # 2. Consul Server (Configured via Ansible role)
   config.vm.define "Consul" do |app|
     app.vm.hostname = "consul"
@@ -161,4 +113,48 @@ Vagrant.configure("2") do |config|
     provision_ansible_access(app)
   end
 
+  # 1. CI-CD (Ansible Control Node & Jenkins)
+  config.vm.define "CI-CD" do |app|
+    app.vm.box = "the-great-books-cicd"
+    app.vm.hostname = "ci-cd"
+    app.vm.network "private_network", ip: "192.168.56.6"
+    app.vm.network "forwarded_port",
+      guest: 8080,
+      host: 8081,
+      host_ip: "127.0.0.1"
+
+    app.vm.provider "virtualbox" do |vb|
+      vb.name = "Vagrant-CI-CD"
+      vb.cpus = 4
+      vb.memory = 4096
+      vb.linked_clone = true
+    end
+    provision_ansible_access(app)
+    # Provision private SSH key and .env for Ansible and Jenkins
+    app.vm.provision "file",
+      source: "./ssh-keys/ansible_key",
+      destination: "/tmp/ansible_key"
+    app.vm.provision "file",
+      source: "../.env",
+      destination: "/tmp/.env"
+    app.vm.provision "shell", path: "scripts/init_cicd.sh"
+    app.vm.provision "shell", inline: <<-SHELL
+      mkdir -p /home/vagrant/.ssh
+      cp /tmp/ansible_key /home/vagrant/.ssh/ansible_key
+      chown vagrant:vagrant /home/vagrant/.ssh/ansible_key
+      chmod 600 /home/vagrant/.ssh/ansible_key
+
+      mkdir -p /var/lib/jenkins/.ssh /var/lib/jenkins/secrets
+      cp /tmp/ansible_key /var/lib/jenkins/.ssh/ansible_key
+      cp /tmp/.env /var/lib/jenkins/secrets/.env
+      chown -R jenkins:jenkins /var/lib/jenkins/.ssh /var/lib/jenkins/secrets
+      chmod 700 /var/lib/jenkins/.ssh
+      chmod 600 /var/lib/jenkins/.ssh/ansible_key /var/lib/jenkins/secrets/.env
+
+      rm -f /tmp/ansible_key /tmp/.env
+    SHELL
+    app.vm.provision "file",
+      source: "./jenkins",
+      destination: "/home/vagrant/jenkins"
+  end
 end
