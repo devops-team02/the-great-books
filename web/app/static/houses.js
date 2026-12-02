@@ -1,18 +1,3 @@
-const DEFAULT_HOUSE_MOTTOS = {
-    "Stark": "Winter Is Coming",
-    "Lannister": "Hear Me Roar!",
-    "Targaryen": "Fire and Blood",
-    "Baratheon": "Ours Is the Fury"
-};
-
-function getHouseMotto(house) {
-    if (house.motto) return house.motto;
-    if (typeof HOUSE_MOTTOS !== "undefined" && HOUSE_MOTTOS[house.name]) {
-        return HOUSE_MOTTOS[house.name];
-    }
-    return DEFAULT_HOUSE_MOTTOS[house.name] || "Words Unrecorded";
-}
-
 function renderHousesPage() {
     const grid = document.getElementById("houses-grid");
     if (!grid) return;
@@ -27,28 +12,41 @@ function renderHousesPage() {
     const canRequest = currentUser && role !== "commonfolk" && !currentUser.house_id && !currentUser.is_white_knight;
 
     grid.innerHTML = housesList.map(h => {
-        const bannerStyle = getHouseBannerStyle(h.id);
-        const motto = getHouseMotto(h.motto);
+        const canApprove = !h.approved && h.owner_id !== currentUser?.id && currentUser.role.toLowerCase() == "noble" && currentUser.house_id !== h.id;
+        const bannerStyle = getHouseBannerStyle(h.approved ? h.id : null);
+        const motto = h.motto;
         const isMyHouse = currentUser && currentUser.house_id === h.id;
         
         let requestBtnHtml = "";
-        if (canRequest) {
+        if (canRequest && h.approved) {
             if (currentUser.pending_request_house_id === h.id) {
                 requestBtnHtml = `<button type="button" class="btn-secondary" disabled style="margin-top: 0.75rem; width: 100%; opacity: 0.7;">Request Pending</button>`;
             } else if (!currentUser.pending_request_house_id) {
                 requestBtnHtml = `<button type="button" class="btn-primary" style="margin-top: 0.75rem; width: 100%;" onclick="sendJoinRequest(${h.id})">Send join request</button>`;
             }
         }
+
+        let approveBtnHtml = "";
+        if (canApprove) {
+            if (currentUser.approvals.map(a => a.house_id).includes(h.id)) {
+                approveBtnHtml = `<button type="button" class="btn-secondary" disabled style="margin-top: 0.75rem; width: 100%; opacity: 0.7;">Approved</button>`;
+            } else {
+                approveBtnHtml = `<button type="button" class="btn-primary" style="margin-top: 0.75rem; width: 100%;" onclick="sendApproval(${h.id})">Approve house ownership</button>`;
+            }
+        }
+
         return (
             '<div class="house-card">' +
             '<div class="house-banner" style="' + bannerStyle + '">House ' + h.name + '</div>' +
             '<div class="house-card-body">' +
             '<div class="card-motto">"' + motto + '"</div>' +
             (isMyHouse ? '<span class="role-badge">Your Allegiance</span>' : '') +
+            (h.approved ? '' : '<span class="role-badge badge-danger">Not approved</span>') +
             requestBtnHtml +
+            approveBtnHtml +
             '<div style="display:flex; gap:0.5rem; margin-top:auto;">' +
-            '<button class="btn-secondary" style="flex:1" onclick="filterHouseInBook(\'knights\', ' + h.id + ')">Knights</button>' +
-            '<button class="btn-secondary" style="flex:1" onclick="filterHouseInBook(\'lords\', ' + h.id + ')">Lords</button>' +
+            (h.approved ? '<button class="btn-secondary" style="flex:1" onclick="filterHouseInBook(\'knights\', ' + h.id + ')">Knights</button>' : '') +
+            (h.approved ? '<button class="btn-secondary" style="flex:1" onclick="filterHouseInBook(\'lords\', ' + h.id + ')">Lords</button>' : '') +
             '</div>' +
             '</div>' +
             '</div>'
@@ -57,14 +55,19 @@ function renderHousesPage() {
 }
 
 function openCreateHouseForm() {
-    const wrapper = document.getElementById("create-house-wrapper");
+    const wrapper = document.getElementById("edit-house-modal");
     if (!wrapper) return;
     wrapper.classList.remove("hidden");
     wrapper.scrollIntoView({ behavior: "smooth" });
 }
+function handleModalBackdropClick(e) {
+    if (e.target === e.currentTarget) {
+        closeCreateHouseForm();
+    }
+}
 
 function closeCreateHouseForm() {
-    const wrapper = document.getElementById("create-house-wrapper");
+    const wrapper = document.getElementById("edit-house-modal");
     if (wrapper) wrapper.classList.add("hidden");
 }
 
@@ -125,3 +128,20 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (window.coreInitPromise) await window.coreInitPromise;
     renderHousesPage();
 });
+
+async function sendApproval(houseId) {
+    try {
+        const res = await apiFetch(`/houses/${houseId}/approval`, {
+            method: "POST"
+        });
+        showAlert(res.message || "House ownership approved!");
+        currentUser = await apiFetch("/me");
+        if (typeof loadHouses === "function") {
+            await loadHouses();
+        } else {
+            window.location.reload();
+        }
+    } catch (err) {
+        showAlert(err.message, true);
+    }
+}

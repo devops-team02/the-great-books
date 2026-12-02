@@ -1,12 +1,5 @@
 const API_BASE = "/api";
 
-const HOUSE_MOTTOS = {
-    Stark: "Winter Is Coming",
-    Lannister: "Hear Me Roar!",
-    Targaryen: "Fire and Blood",
-    Baratheon: "Ours Is the Fury"
-};
-
 let currentUser = null;
 let housesList = [];
 let housesMap = {};

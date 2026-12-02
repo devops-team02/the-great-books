@@ -12,6 +12,7 @@
         <div class="house-actions" style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center;">
             <button id="btn-change-house" class="btn-secondary" onclick="openEditHouseModal()">Edit House info</button>
             <button id="btn-leave-house" class="btn-secondary btn-danger" onclick="openLeaveHouseModal()">Leave House</button>
+            <button id="btn-delete-house" class="btn-secondary btn-danger hidden" onclick="openDeleteHouseModal()">Delete House</button>
         </div>
     </div>
 
@@ -64,6 +65,7 @@
         </form>
     </div>
 </div>
+
 <div id="leave-house-modal" class="modal-backdrop hidden" onclick="handleLeaveModalBackdropClick(event)">
     <div class="modal-card">
         <div class="modal-header">
@@ -80,6 +82,27 @@
             <div class="modal-actions" style="margin-top: 1rem;">
                 <button type="button" class="btn-secondary" onclick="closeLeaveHouseModal()">Cancel</button>
                 <button type="button" id="btn-confirm-leave" class="btn-secondary btn-danger" style="margin-top: 0;" onclick="confirmLeaveHouse()">Yes, Leave House</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="delete-house-modal" class="modal-backdrop hidden" onclick="handleDeleteHouseModalBackdropClick(event)">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3 style="color: var(--danger, #ff6b6b);">Delete House</h3>
+            <button type="button" class="modal-close" onclick="closeDeleteHouseModal()">&times;</button>
+        </div>
+        <div class="auth-form">
+            <p style="color: var(--text-main); font-size: 1rem; line-height: 1.5;">
+                Are you sure you want to delete <b id="delete-house-target-name">your House</b>?
+            </p>
+            <p class="text-muted" style="font-size: 0.85rem; margin-top: -0.5rem;">
+                You will lose all house privileges and become a free agent in the Realm.
+            </p>
+            <div class="modal-actions" style="margin-top: 1rem;">
+                <button type="button" class="btn-secondary" onclick="closeDeleteHouseModal()">Cancel</button>
+                <button type="button" id="btn-confirm-delete" class="btn-secondary btn-danger" style="margin-top: 0;" onclick="confirmDeleteHouse()">Yes, Delete House</button>
             </div>
         </div>
     </div>

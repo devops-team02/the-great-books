@@ -14,6 +14,11 @@ async function loadHouse() {
         document.getElementById("house-name").textContent = `House ${house.name}`;
         document.getElementById("house-motto").textContent = house.motto ? `"${house.motto}"` : "No motto set.";
 
+        if (currentUser.id == house.owner_id) {
+            document.getElementById("btn-leave-house").classList.add("hidden");
+            document.getElementById("btn-delete-house").classList.remove("hidden");
+        }
+
         const members = await apiFetch(`/houses/${house.id}/members`);
         const membersList = document.getElementById("house-members-list");
         const noMembersMsg = document.getElementById("no-members-msg");
@@ -70,12 +75,13 @@ function createMemberCard(member, house) {
         `;
     }
 
+    console.log(member.id)
     const card = document.createElement("div");
     card.className = "knight-card";
     card.innerHTML = `
         <div class="card-crest-bg" style="${bannerStyle}">
             ${avatarHtml}
-            <span class="card-role-tag">${member.role || "Member"}</span>
+            <span class="card-role-tag">${(member.id == house.owner_id) ? "OWNER" : member.role || "Member"}</span>
         </div>
         <div class="card-body">
             <div class="card-house">House ${house ? house.name : ""}</div>
@@ -225,6 +231,51 @@ async function confirmLeaveHouse() {
 
 function leaveHouse() {
     openLeaveHouseModal();
+}
+
+function openDeleteHouseModal() {
+    const modal = document.getElementById("delete-house-modal");
+    const nameEl = document.getElementById("delete-house-target-name");
+    if (nameEl && currentHouse) {
+        nameEl.textContent = `House ${currentHouse.name}`;
+    }
+    if (modal) modal.classList.remove("hidden");
+}
+
+function closeDeleteHouseModal() {
+    const modal = document.getElementById("delete-house-modal");
+    if (modal) modal.classList.add("hidden");
+}
+
+function handleDeleteHouseModalBackdropClick(e) {
+    if (e.target && e.target.id === "delete-house-modal") {
+        closeDeleteHouseModal();
+    }
+}
+
+function confirmDeleteHouse() {
+    const btn = document.getElementById("btn-confirm-delete");
+    if (btn) btn.disabled = true;
+
+    apiFetch(`/house`, {
+        method: "DELETE"
+    })
+    .then(res => {
+        showAlert(res.message || "House deleted.", false);
+        closeDeleteHouseModal();
+        if (currentUser) {
+            currentUser.house_id = null;
+        }
+        setTimeout(() => {
+            window.location.href = "/houses";
+        }, 700);
+    })
+    .catch(err => {
+        showAlert(err.message, true);
+    })
+    .finally(() => {
+        if (btn) btn.disabled = false;
+    });
 }
 
 function openEditHouseModal() {
