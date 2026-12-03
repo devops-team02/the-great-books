@@ -320,7 +320,7 @@ def create_join_request(current_user, house_id):
     if not house:
         return jsonify({"error": "House not found"}), 404
 
-    if (house.approved == False):
+    if (not house.approved):
         return jsonify({
             "error": "You cannot send a join request to an unapproved house"
         }), 400
