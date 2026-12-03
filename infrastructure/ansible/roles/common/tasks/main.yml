@@ -54,7 +54,6 @@
     - { in_interface: "lo", comment: "Allow loopback traffic" }
     - { ctstate: ["ESTABLISHED", "RELATED"], comment: "Allow established traffic" }
     - { protocol: "icmp", icmp_type: "echo-request", source: "192.168.56.0/24", comment: "Allow internal ping" }
-    - { protocol: "tcp", source: "192.168.56.0/24", destination_port: "2049", comment: "Allow internal NFS" }
     - { protocol: "tcp", destination_port: "22", comment: "Allow SSH" }
   notify: Save firewall rules
 
