@@ -71,9 +71,13 @@ class Approval(db.Model):
     __tablename__ = "approvals"
 
     id = db.Column(db.Integer, primary_key=True)
-    house_id = db.Column(db.Integer, db.ForeignKey("houses.id"), nullable=False)
+    house_id = db.Column(db.Integer,
+                         db.ForeignKey("houses.id"),
+                         nullable=False)
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
-    approved_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    approved_at = db.Column(db.DateTime,
+                            default=datetime.utcnow,
+                            nullable=False)
 
     house = db.relationship("House", backref="approvals")
     user = db.relationship("User", backref="approvals")

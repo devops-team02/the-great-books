@@ -53,7 +53,10 @@ def create_house(current_user):
 
     approve = (House.query.filter_by(approved=True).count() <= 5)
 
-    house = House(name=name, motto=motto, owner_id=current_user.id, approved=approve)
+    house = House(name=name,
+                  motto=motto,
+                  owner_id=current_user.id,
+                  approved=approve)
     db.session.add(house)
     db.session.flush()
     current_user.house_id = house.id
@@ -145,7 +148,9 @@ def leave_house(current_user):
         return jsonify({"error": "You are not sworn to any house"}), 400
 
     if current_user.id == House.query.get(current_user.house_id).owner_id:
-        return jsonify({"error": "You cannot leave the house as you are the owner. Delete the house first."}), 400
+        return jsonify({
+            "error": "You cannot leave the house as you are the owner."
+        }), 400
 
     current_user.house_id = None
     current_user.is_white_knight = False
@@ -172,9 +177,14 @@ def delete_house(current_user):
     current_house = House.query.get(current_user.house_id)
 
     if current_user.id != current_house.owner_id:
-        return jsonify({"error": "You need to be the owner of this house to delete it."}), 403
+        return jsonify({
+            "error": "You need to be the owner of this house to delete it."
+        }), 403
 
-    User.query.filter_by(id=current_user.id).update({"house_id": None, "is_white_knight": False})
+    User.query.filter_by(id=current_user.id).update({
+        "house_id": None,
+        "is_white_knight": False
+    })
 
     db.session.delete(current_house)
     db.session.commit()
@@ -311,7 +321,9 @@ def create_join_request(current_user, house_id):
         return jsonify({"error": "House not found"}), 404
 
     if (house.approved == False):
-        return jsonify({"error": "You cannot send a join request to an unapproved house"}), 400
+        return jsonify({
+            "error": "You cannot send a join request to an unapproved house"
+        }), 400
 
     existing = Requests.query.filter_by(user_id=current_user.id).first()
     if existing:
@@ -464,7 +476,9 @@ def create_approval(current_user, house_id):
         return jsonify({"error": "Only Nobles can approve"}), 403
 
     if current_user.house_id is None:
-        return jsonify({"error": "You need sworn to any house to approve"}), 403
+        return jsonify({
+            "error": "You need sworn to any house to approve"
+        }), 403
 
     house = House.query.get(house_id)
     if not house:
