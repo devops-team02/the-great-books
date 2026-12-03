@@ -235,7 +235,10 @@ def equip_item(current_user):
 
     eq = _get_owned_equipment(current_user.id, item_key)
     if eq.is_equipped:
-        return jsonify({"message": f"{eq.shop_item.name} is already equipped"}), 200
+        return (
+            jsonify({"message": f"{eq.shop_item.name} is already equipped"}),
+            200,
+        )
 
     stat = _get_or_create_stats(current_user)
     _switch_equipped_item(current_user.id, stat, eq)
