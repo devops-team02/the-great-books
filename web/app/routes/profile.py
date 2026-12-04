@@ -6,7 +6,7 @@ from flask import Blueprint, jsonify, request
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from ..extensions import db
-from ..models import Approval, Duel, House, Requests, Role, Stat, User
+from ..models import Approval, Duel, House, KnightEquipment, Requests, Role, Stat, User
 from .utils import check_expired_requests, login_required, save_uploaded_photo
 
 profile_bp = Blueprint("profile", __name__, url_prefix="/api")
@@ -62,6 +62,19 @@ def get_me(current_user):
             }
         )
 
+    equipment = KnightEquipment.query.filter_by(
+        user_id=current_user.id,
+        is_equipped=True
+    ).all()
+    inventory = []
+    for item in equipment:
+        inventory.append({
+            "item_key": item.shop_item.item_key,
+            "name": item.shop_item.name,
+            "category": item.shop_item.category,
+            "description": item.shop_item.description,
+        })
+
     return jsonify(
         {
             "id": current_user.id,
@@ -105,6 +118,7 @@ def get_me(current_user):
             else 0,
             "duels": duel_history,
             "approvals": approvals,
+            "inventory": inventory,
         }
     ), 200
 

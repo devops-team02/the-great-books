@@ -32,6 +32,11 @@ class User(db.Model):
         cascade="all, delete-orphan",
         foreign_keys="Stat.user_id",
     )
+    knight_equipment = db.relationship(
+        "KnightEquipment",
+        backref="user",
+        cascade="all, delete-orphan",
+    )
     nightwatch = db.Column(db.Boolean, nullable=True)
 
     __table_args__ = (
@@ -99,6 +104,7 @@ class Stat(db.Model):
     )
     victories = db.Column(db.Integer, default=0)
     defeats = db.Column(db.Integer, default=0)
+    gold = db.Column(db.Integer, default=500, nullable=False)
 
     __table_args__ = (
         CheckConstraint(
@@ -110,6 +116,7 @@ class Stat(db.Model):
         CheckConstraint(
             "endurance >= 0 AND endurance <= 20", name="check_endurance"
         ),
+        CheckConstraint("gold >= 0", name="check_gold"),
     )
 
 
@@ -217,3 +224,51 @@ class Duel(db.Model):
     challenger = db.relationship("User", foreign_keys=[challenger_id])
     opponent = db.relationship("User", foreign_keys=[opponent_id])
     winner = db.relationship("User", foreign_keys=[winner_id])
+
+
+class ShopItem(db.Model):
+    __tablename__ = "shop_items"
+
+    id = db.Column(db.Integer, primary_key=True)
+    item_key = db.Column(db.String(50), unique=True, nullable=False)
+    name = db.Column(db.String(80), nullable=False)
+    category = db.Column(db.String(20), nullable=False)
+    description = db.Column(db.String(255), nullable=False)
+    base_price = db.Column(db.Integer, nullable=False)
+    upgrade_cost = db.Column(db.Integer, nullable=False)
+    stat_field = db.Column(db.String(20), nullable=False)
+    stat_bonus = db.Column(db.Integer, default=1, nullable=False)
+
+    __table_args__ = (
+        CheckConstraint("base_price > 0", name="check_shop_base_price"),
+        CheckConstraint("upgrade_cost > 0", name="check_shop_upgrade_cost"),
+        CheckConstraint("stat_bonus > 0", name="check_shop_stat_bonus"),
+    )
+
+
+class KnightEquipment(db.Model):
+    __tablename__ = "knight_equipment"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    item_key = db.Column(
+        db.Integer, db.ForeignKey("shop_items.id"), nullable=False
+    )
+    category = db.Column(db.String(20), nullable=False)
+    tier = db.Column(db.Integer, default=1, nullable=False)
+    is_equipped = db.Column(db.Boolean, default=False, nullable=False)
+
+    shop_item = db.relationship(
+        "ShopItem",
+        foreign_keys=[item_key],
+        backref="knight_equipment"
+    )
+
+    __table_args__ = (
+        db.UniqueConstraint(
+            "user_id", "item_key", name="uq_user_equipment_item"
+        ),
+        CheckConstraint(
+            "tier >= 1 AND tier <= 3", name="check_equipment_tier"
+        ),
+    )
