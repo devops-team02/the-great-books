@@ -32,7 +32,25 @@ def get_stats(k):
 def calc_power(k, disc):
     s = get_stats(k)
     w1, w2, w3 = WEIGHTS[disc]
-    return s.strength * w1 + s.defense * w2 + s.endurance * w3
+    effective_stats = {
+        "strength": s.strength or 0,
+        "defense": s.defense or 0,
+        "endurance": s.endurance or 0,
+    }
+    for equipment in k.knight_equipment:
+        if not equipment.is_equipped or not equipment.shop_item:
+            continue
+        stat_field = equipment.shop_item.stat_field
+        if stat_field in effective_stats:
+            effective_stats[stat_field] += (
+                equipment.shop_item.stat_bonus * equipment.tier
+            )
+
+    return (
+        effective_stats["strength"] * w1
+        + effective_stats["defense"] * w2
+        + effective_stats["endurance"] * w3
+    )
 
 
 def play_duel(k1, k2, disc, weapon="", armor="", tournament_id=None):
