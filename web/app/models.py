@@ -241,7 +241,11 @@ class KnightEquipment(db.Model):
     tier = db.Column(db.Integer, default=1, nullable=False)
     is_equipped = db.Column(db.Boolean, default=False, nullable=False)
 
-    shop_item = db.relationship("ShopItem", foreign_keys=[item_key], backref="knight_equipment")
+    shop_item = db.relationship(
+        "ShopItem",
+        foreign_keys=[item_key],
+        backref="knight_equipment"
+    )
 
     __table_args__ = (
         db.UniqueConstraint(
