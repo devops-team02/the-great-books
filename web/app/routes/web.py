@@ -81,6 +81,11 @@ def house():
     return render_template("house.html")
 
 
+@web_ui.route("/shop")
+def shop():
+    return render_template("shop.html")
+
+
 @web_ui.route("/nightwatch")
 def nightwatch():
     return render_template("nightwatch.html")

@@ -3,8 +3,8 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 
 from .config import Config
 from .extensions import cors, db, migrate
-from .models import Role
 from .routes import register_blueprints
+from .seeder_db import _seed_initial_data
 
 
 def create_app():
@@ -23,10 +23,3 @@ def create_app():
         print("Database seeded successfully.")
 
     return app
-
-
-def _seed_initial_data():
-    if Role.query.count() == 0:
-        for name in ["noble", "knight", "commonfolk"]:
-            db.session.add(Role(role_name=name))
-        db.session.commit()
