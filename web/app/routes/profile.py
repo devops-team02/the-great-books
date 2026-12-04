@@ -6,7 +6,16 @@ from flask import Blueprint, jsonify, request
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from ..extensions import db
-from ..models import Approval, Duel, House, KnightEquipment, Requests, Role, Stat, User
+from ..models import (
+    Approval,
+    Duel,
+    House,
+    KnightEquipment,
+    Requests,
+    Role,
+    Stat,
+    User,
+)
 from .utils import check_expired_requests, login_required, save_uploaded_photo
 
 profile_bp = Blueprint("profile", __name__, url_prefix="/api")
