@@ -57,8 +57,12 @@ def _parse_item_key():
 
 
 def _get_owned_equipment(user_id, item_key):
+    item = ShopItem.query.filter_by(item_key=item_key).first()
+    if not item:
+        raise ShopError("You do not own this item", 404)
+
     eq = KnightEquipment.query.filter_by(
-        user_id=user_id, item_key=item_key
+        user_id=user_id, item_key=item.id
     ).first()
     if not eq or not eq.shop_item:
         raise ShopError("You do not own this item", 404)
@@ -128,10 +132,10 @@ def get_shop(current_user):
         if is_knight
         else []
     )
-    owned_by_key = {row.item_key: row for row in owned_rows}
+    owned_by_item_id = {row.item_key: row for row in owned_rows}
 
     items_payload = [
-        _serialize_catalog_item(item, owned_by_key.get(item.item_key))
+        _serialize_catalog_item(item, owned_by_item_id.get(item.id))
         for item in catalog
     ]
 
@@ -163,7 +167,7 @@ def buy_item(current_user):
         raise ShopError("Item not found in armory", 404)
 
     already_owned = KnightEquipment.query.filter_by(
-        user_id=current_user.id, item_key=item.item_key
+        user_id=current_user.id, item_key=item.id
     ).first()
     if already_owned:
         raise ShopError("You already own this item", 400)
@@ -175,7 +179,7 @@ def buy_item(current_user):
     stat.gold -= item.base_price
     new_eq = KnightEquipment(
         user_id=current_user.id,
-        item_key=item.item_key,
+        item_key=item.id,
         category=item.category,
         tier=1,
         is_equipped=False,

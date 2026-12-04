@@ -235,13 +235,13 @@ class KnightEquipment(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
     item_key = db.Column(
-        db.String(50), db.ForeignKey("shop_items.item_key"), nullable=False
+        db.Integer, db.ForeignKey("shop_items.id"), nullable=False
     )
     category = db.Column(db.String(20), nullable=False)
     tier = db.Column(db.Integer, default=1, nullable=False)
     is_equipped = db.Column(db.Boolean, default=False, nullable=False)
 
-    shop_item = db.relationship("ShopItem", backref="knight_equipments")
+    shop_item = db.relationship("ShopItem", foreign_keys=[item_key], backref="knight_equipment")
 
     __table_args__ = (
         db.UniqueConstraint(

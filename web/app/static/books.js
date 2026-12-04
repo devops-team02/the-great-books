@@ -108,6 +108,9 @@ function renderCharacterCard(person, bookRole) {
     const isKnightViewer = currentUser && currentUser.role.toLowerCase() === "knight";
     const alreadyUsedToday = activeTargetId !== null;
 
+    const weapon = currentUser.inventory.find(item => item.category === "weapon");
+    const armor = currentUser.inventory.find(item => item.category === "armor");
+
     let statsSectionHtml = "";
     if (bookRole !== "noble") {
         let statsHtml = "";
@@ -146,8 +149,8 @@ function renderCharacterCard(person, bookRole) {
             '<option value="melee">Melee</option>' +
             '<option value="archery">Archery</option>' +
             '</select>' +
-            '<input type="text" id="duel-weapon-' + person.id + '" class="search-input" placeholder="Weapon" style="padding:0.4rem;">' +
-            '<input type="text" id="duel-armor-' + person.id + '" class="search-input" placeholder="Armor" style="padding:0.4rem;">' +
+            '<p class="muted" style="margin:0.25rem 0;">Weapon: <span id="duel-weapon-' + person.id + '">' + (weapon ? weapon.name : "None equipped") + '</span></p>' +
+            '<p class="muted" style="margin:0.25rem 0;">Armor: <span id="duel-armor-' + person.id + '">' + (armor ? armor.name : "None equipped") + '</span></p>' +
             '<button type="button" class="btn-primary" style="margin:0;" onclick="challengeKnight(' + person.id + ')">Fight!</button>' +
             '</div>';
     }
@@ -216,8 +219,8 @@ async function loadRecentDuels() {
 
 async function challengeKnight(id) {
     const discipline = document.getElementById("duel-disc-" + id).value;
-    const weapon = document.getElementById("duel-weapon-" + id).value.trim();
-    const armor = document.getElementById("duel-armor-" + id).value.trim();
+    const weapon = document.getElementById("duel-weapon-" + id).textContent.trim();
+    const armor = document.getElementById("duel-armor-" + id).textContent.trim();
     try {
         const res = await apiFetch("/duels", { method: "POST", body: JSON.stringify({ opponent_id: id, discipline, weapon, armor }) });
         showAlert(res.message);
