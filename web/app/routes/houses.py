@@ -3,8 +3,7 @@ from datetime import datetime, timedelta
 from flask import Blueprint, jsonify, request
 
 from ..extensions import db
-from ..models import Approval, House, Requests, 
-                     User
+from ..models import Approval, House, Requests, User
 from .utils import check_expired_requests, login_required
 
 houses_bp = Blueprint("houses", __name__, url_prefix="/api")
