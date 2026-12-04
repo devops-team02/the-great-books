@@ -53,7 +53,10 @@ def get_me(current_user):
             }
         )
 
-    equipment = KnightEquipment.query.filter_by(user_id=current_user.id, is_equipped=True).all()
+    equipment = KnightEquipment.query.filter_by(
+        user_id=current_user.id,
+        is_equipped=True
+    ).all()
     inventory = []
     for item in equipment:
         inventory.append({
