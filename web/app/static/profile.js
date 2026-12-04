@@ -49,9 +49,7 @@ async function loadProfile() {
                 profMotto.classList.add("hidden");
             } else {
                 profMotto.classList.remove("hidden");
-                profMotto.textContent = houseName && HOUSE_MOTTOS[houseName]
-                    ? '"' + HOUSE_MOTTOS[houseName] + '"'
-                    : '"Unbowed by titles, forged by steel."';
+                profMotto.textContent = houseName && houseObj.motto;
             }
         }
 

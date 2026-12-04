@@ -24,7 +24,7 @@ class User(db.Model):
     house_id = db.Column(db.Integer, db.ForeignKey("houses.id"), nullable=True)
 
     role = db.relationship("Role", backref="users")
-    house = db.relationship("House", backref="users")
+    house = db.relationship("House", backref="users", foreign_keys=[house_id])
     stats = db.relationship(
         "Stat",
         backref="user",
@@ -60,6 +60,8 @@ class House(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(20), unique=True, nullable=False)
     motto = db.Column(db.String(30), nullable=False)
+    owner_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    approved = db.Column(db.Boolean, default=False, nullable=False)
 
     __table_args__ = (
         CheckConstraint(
@@ -69,6 +71,21 @@ class House(db.Model):
             "length(motto) >= 5 AND length(motto) <= 30", name="check_motto"
         ),
     )
+
+class Approval(db.Model):
+    __tablename__ = "approvals"
+
+    id = db.Column(db.Integer, primary_key=True)
+    house_id = db.Column(db.Integer,
+                         db.ForeignKey("houses.id"),
+                         nullable=False)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    approved_at = db.Column(db.DateTime,
+                            default=datetime.utcnow,
+                            nullable=False)
+
+    house = db.relationship("House", backref="approvals")
+    user = db.relationship("User", backref="approvals")
 
 
 class Stat(db.Model):

@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 from flask import Blueprint, jsonify, request
 
 from ..extensions import db
-from ..models import House, Requests, User
+from ..models import Approval, House, Requests, User
 from .utils import check_expired_requests, login_required
 
 houses_bp = Blueprint("houses", __name__, url_prefix="/api")
@@ -19,6 +19,8 @@ def get_houses():
                 "id": h.id,
                 "name": h.name,
                 "motto": h.motto,
+                "owner_id": h.owner_id,
+                "approved": h.approved,
             }
         )
     return jsonify(result), 200
@@ -49,7 +51,12 @@ def create_house(current_user):
     if House.query.filter_by(name=name).first():
         return jsonify({"error": "A house with this name already exists"}), 409
 
-    house = House(name=name, motto=motto)
+    approve = (House.query.filter_by(approved=True).count() <= 5)
+
+    house = House(name=name,
+                  motto=motto,
+                  owner_id=current_user.id,
+                  approved=approve)
     db.session.add(house)
     db.session.flush()
     current_user.house_id = house.id
@@ -62,6 +69,8 @@ def create_house(current_user):
                 "id": house.id,
                 "name": house.name,
                 "motto": house.motto,
+                "owner_id": house.owner_id,
+                "approved": house.approved,
             },
         }
     ), 201
@@ -107,6 +116,8 @@ def get_house(current_user, house_id):
             "id": house.id,
             "name": house.name,
             "motto": house.motto,
+            "owner_id": house.owner_id,
+            "approved": house.approved,
         }
     ), 200
 
@@ -124,6 +135,8 @@ def get_my_house(current_user):
             "id": house.id,
             "name": house.name,
             "motto": house.motto,
+            "owner_id": house.owner_id,
+            "approved": house.approved,
         }
     ), 200
 
@@ -133,6 +146,11 @@ def get_my_house(current_user):
 def leave_house(current_user):
     if not current_user.house_id:
         return jsonify({"error": "You are not sworn to any house"}), 400
+
+    if current_user.id == House.query.get(current_user.house_id).owner_id:
+        return jsonify({
+            "error": "You cannot leave the house as you are the owner."
+        }), 400
 
     current_user.house_id = None
     current_user.is_white_knight = False
@@ -147,6 +165,33 @@ def leave_house(current_user):
                 "username": current_user.username,
                 "house_id": None,
             },
+        }
+    ), 200
+
+@houses_bp.route("/house/", methods=["DELETE"])
+@login_required
+def delete_house(current_user):
+    if not current_user.house_id:
+        return jsonify({"error": "You are not sworn to any house"}), 400
+
+    current_house = House.query.get(current_user.house_id)
+
+    if current_user.id != current_house.owner_id:
+        return jsonify({
+            "error": "You need to be the owner of this house to delete it."
+        }), 403
+
+    User.query.filter_by(id=current_user.id).update({
+        "house_id": None,
+        "is_white_knight": False
+    })
+
+    db.session.delete(current_house)
+    db.session.commit()
+
+    return jsonify(
+        {
+            "message": "You have successfully deleted the house.",
         }
     ), 200
 
@@ -234,6 +279,11 @@ def kick_from_house(current_user, house_id, target_id):
             {"error": "You cannot kick yourself from your own house"}
         ), 400
 
+    if target_id == House.query.get(house_id).owner_id:
+        return jsonify(
+            {"error": "You cannot kick the owner of the house"}
+        ), 400
+
     target = User.query.get(target_id)
     if not target or target.house_id != house_id:
         return jsonify({"error": "Member not found in this house"}), 404
@@ -269,6 +319,11 @@ def create_join_request(current_user, house_id):
     house = House.query.get(house_id)
     if not house:
         return jsonify({"error": "House not found"}), 404
+
+    if (not house.approved):
+        return jsonify({
+            "error": "You cannot send a join request to an unapproved house"
+        }), 400
 
     existing = Requests.query.filter_by(user_id=current_user.id).first()
     if existing:
@@ -393,3 +448,62 @@ def mark_request_imposter(current_user, req_id):
             banished to the Night's Watch"
         }
     ), 200
+
+@houses_bp.route("/houses/<int:house_id>/approvals", methods=["GET"])
+def get_house_approvals(house_id):
+
+    approvals = Approval.query.filter_by(house_id=house_id).all()
+    result = []
+    for a in approvals:
+        result.append(
+            {
+                'id': a.id,
+                'house_id': a.house_id,
+                'user_id': a.user_id,
+                'approved_at': a.approved_at.isoformat(),
+            }
+        )
+    return jsonify(result), 200
+
+@houses_bp.route("/houses/<int:house_id>/approval", methods=["POST"])
+@login_required
+def create_approval(current_user, house_id):
+
+    role_name = (
+        current_user.role.role_name.lower() if current_user.role else ""
+    )
+    if role_name != "noble":
+        return jsonify({"error": "Only Nobles can approve"}), 403
+
+    if current_user.house_id is None:
+        return jsonify({
+            "error": "You need sworn to any house to approve"
+        }), 403
+
+    house = House.query.get(house_id)
+    if not house:
+        return jsonify({"error": "House not found"}), 404
+
+    if current_user.id == house.owner_id:
+        return jsonify({"error": "You cannot approve your own house"}), 403
+
+    existing = Approval.query.filter_by(user_id=current_user.id).first()
+    if existing:
+        return jsonify(
+            {"error": "You approved this ownership already"}
+        ), 409
+
+    new_req = Approval(
+        user_id=current_user.id,
+        house_id=house_id,
+        approved_at=datetime.now(),
+    )
+    db.session.add(new_req)
+    if Approval.query.filter_by(house_id=house_id).count() >= 3:
+        house.approved = True
+
+    db.session.commit()
+
+    return jsonify(
+        {"message": f"Approved owner ship of {house.name} house"}
+    ), 201

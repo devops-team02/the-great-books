@@ -6,7 +6,16 @@ from flask import Blueprint, jsonify, request
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from ..extensions import db
-from ..models import Duel, House, KnightEquipment, Requests, Role, Stat, User
+from ..models import (
+    Approval,
+    Duel,
+    House,
+    KnightEquipment,
+    Requests,
+    Role,
+    Stat,
+    User,
+)
 from .utils import check_expired_requests, login_required, save_uploaded_photo
 
 profile_bp = Blueprint("profile", __name__, url_prefix="/api")
@@ -34,6 +43,7 @@ def get_me(current_user):
     )
     is_knight = role_name == "knight"
     active_req = Requests.query.filter_by(user_id=current_user.id).first()
+    active_approval = Approval.query.filter_by(user_id=current_user.id).all()
     duels = Duel.query.filter(
         (Duel.challenger_id == current_user.id)
         | (Duel.opponent_id == current_user.id)
@@ -50,6 +60,14 @@ def get_me(current_user):
                 "weapon": d.weapon or "",
                 "armor": d.armor or "",
                 "result": "Win" if d.winner_id == current_user.id else "Loss",
+            }
+        )
+    approvals = []
+    for a in active_approval:
+        approvals.append(
+            {
+                "house_id": a.house_id,
+                "approved_at": a.approved_at.isoformat(),
             }
         )
 
@@ -108,6 +126,7 @@ def get_me(current_user):
             if current_user.stats
             else 0,
             "duels": duel_history,
+            "approvals": approvals,
             "inventory": inventory,
         }
     ), 200
