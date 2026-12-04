@@ -1,0 +1,8 @@
+---
+collections:
+  - name: amazon.aws
+    version: "12.1.0"
+
+  - name: community.postgresql
+
+  - name: ansible.posix

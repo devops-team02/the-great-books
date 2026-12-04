@@ -1,0 +1,4 @@
+---
+consul_is_server: false
+consul_service_file: service-web.json
+

@@ -11,3 +11,5 @@ load_balancer_ip: "192.168.56.10"
 nfs_server_address: "192.168.56.10"
 nfs_server_export_dir: "/media/pictures"
 nfs_client_mount_dir: "/opt/web/app/static/pictures"
+manage_lb_host_firewall: false
+load_balancer_ip: ""
