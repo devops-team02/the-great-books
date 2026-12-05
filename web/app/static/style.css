@@ -460,6 +460,7 @@ body {
     border-color: rgba(74, 222, 128, 0.3);
     background: rgba(74, 222, 128, 0.08);
 }
+
 .btn-action-accept:hover {
     background: #22c55e;
     color: #fff;
@@ -473,6 +474,7 @@ body {
     border-color: rgba(248, 113, 113, 0.3);
     background: rgba(248, 113, 113, 0.08);
 }
+
 .btn-action-reject:hover {
     background: #ef4444;
     color: #fff;
@@ -486,6 +488,7 @@ body {
     border-color: rgba(251, 191, 36, 0.3);
     background: rgba(251, 191, 36, 0.08);
 }
+
 .btn-action-imposter:hover {
     background: #d97706;
     color: #fff;
@@ -916,4 +919,42 @@ body {
     color: var(--text-muted);
     border-top: 1px solid var(--border);
     padding-top: 1rem;
+}
+
+.inbox-wrapper {
+    position: relative;
+    display: inline-flex;
+}
+
+.inbox-popup {
+    position: absolute;
+    top: calc(100% + 0.4rem);
+    right: 0;
+    width: 320px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    z-index: 1100;
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.inbox-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.6rem 0.9rem;
+    border-bottom: 1px solid var(--border);
+    color: var(--gold);
+}
+
+.inbox-item {
+    padding: 0.7rem 0.9rem;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.85rem;
+    color: var(--text-main);
+}
+
+.inbox-item:last-child {
+    border-bottom: none;
 }

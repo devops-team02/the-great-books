@@ -3,7 +3,7 @@ import random
 from flask import Blueprint, jsonify, request
 
 from ..extensions import db
-from ..models import Duel, Stat, Tournament, User
+from ..models import Duel, Stat, Tournament, User, Notification
 from .utils import login_required
 
 duels_bp = Blueprint("duels", __name__, url_prefix="/api")
@@ -65,17 +65,24 @@ def play_duel(k1, k2, disc, weapon="", armor="", tournament_id=None):
     ws.victories = (ws.victories or 0) + 1
     ls.defeats = (ls.defeats or 0) + 1
 
-    db.session.add(
-        Duel(
-            challenger_id=k1.id,
-            opponent_id=k2.id,
-            winner_id=winner.id,
-            discipline=disc,
-            weapon=weapon,
-            armor=armor,
-            tournament_id=tournament_id,
-        )
+    duel = Duel(
+        challenger_id=k1.id,
+        opponent_id=k2.id,
+        winner_id=winner.id,
+        discipline=disc,
+        weapon=weapon,
+        armor=armor,
+        tournament_id=tournament_id,
     )
+    db.session.add(duel)
+    if tournament_id is None:
+        db.session.flush()
+        db.session.add(Notification(
+            receiver_id=winner.id,
+            type="duel_result",
+            entity_id=duel.id,
+            payload={"opponent": loser.username, "discipline": disc, "reward": "+1 Victory"},
+        ))
     return winner
 
 
@@ -180,6 +187,11 @@ def run_tournament(current_user, tournament_id):
             matches.append({"bye": bye.username})
 
         knights = next_round
-
+    db.session.add(Notification(
+        receiver_id=knights[0].id,
+        type="tournament_result",
+        entity_id=t.id,
+        payload={"tournament": t.tournament_date, "reward": "Tournament Champion (+1 Victory)"},
+    ))
     db.session.commit()
     return jsonify({"winner": knights[0].username, "matches": matches}), 200

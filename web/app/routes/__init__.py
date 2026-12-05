@@ -7,7 +7,7 @@ from .profile import profile_bp
 from .shop import shop_bp
 from .tournaments import tournaments_bp
 from .web import web_ui
-
+from .notifications import notifications_bp
 
 def register_blueprints(app):
     app.register_blueprint(web_ui)
@@ -19,3 +19,4 @@ def register_blueprints(app):
     app.register_blueprint(tournaments_bp)
     app.register_blueprint(duels_bp)
     app.register_blueprint(shop_bp)
+    app.register_blueprint(notifications_bp)

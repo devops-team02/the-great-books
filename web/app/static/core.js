@@ -39,7 +39,6 @@ function getHouseBannerStyle(houseId) {
     }
 
     const id = Number(houseId);
-    // Золотий перетин (Golden Angle ~137.5 deg) дає максимальний розкид відтінків між послідовними ID 1, 2, 3...
     const hue = Math.round((id * 137.508) % 360);
     const colorStart = `hsl(${hue}, 75%, 28%)`;
     const colorEnd = `hsl(${(hue + 40) % 360}, 85%, 46%)`;
@@ -108,6 +107,8 @@ async function checkAuth() {
 
 function updateNavUI(user) {
     const isLoggedIn = Boolean(user);
+    const navInbox = document.getElementById("nav-inbox-wrapper");
+    if (navInbox) navInbox.classList.toggle("hidden", !isLoggedIn);
     const hasHouse = isLoggedIn && user.house_id !== null;
     const navProfile = document.getElementById("nav-profile");
     if (navProfile) navProfile.classList.toggle("hidden", !isLoggedIn);
@@ -143,8 +144,41 @@ async function logout() {
     }, 300);
 }
 
-// Global initialization of shared state and auth
 window.coreInitPromise = (async () => {
     await loadDictionaries();
     await checkAuth();
 })();
+
+function formatNotif(n) {
+    const p = n.payload || {};
+    if (n.type === "house_ownership_req") return `${p.username} requested ownership approval for House ${p.house_name}`;
+    if (n.type === "house_join_req") return `${p.username} wants to join House ${p.house_name}`;
+    if (n.type === "duel_invite") return `${p.challenger} invited you to a ${p.discipline} duel`;
+    if (n.type === "duel_result") return `You won duel vs ${p.opponent} (${p.discipline}) — Reward: ${p.reward}`;
+    if (n.type === "tournament_result") return `You won ${p.tournament} — Reward: ${p.reward}`;
+    return "New notification";
+}
+
+async function toggleInboxPopup(e) {
+    e.stopPropagation();
+    const popup = document.getElementById("inbox-popup");
+    const list = document.getElementById("inbox-list");
+    popup.classList.toggle("hidden");
+    if (!popup.classList.contains("hidden")) {
+        const items = await apiFetch("/notifications");
+        list.innerHTML = items.length
+            ? items.map(n => `<div class="inbox-item">${formatNotif(n)}</div>`).join("")
+            : '<p class="muted" style="padding: 0.8rem;">No notifications.</p>';
+    }
+}
+
+async function clearInbox() {
+    await apiFetch("/notifications", { method: "DELETE" });
+    document.getElementById("inbox-list").innerHTML = '<p class="muted" style="padding: 0.8rem;">No notifications.</p>';
+}
+
+document.addEventListener("click", (e) => {
+    const w = document.getElementById("nav-inbox-wrapper");
+    const p = document.getElementById("inbox-popup");
+    if (w && p && !w.contains(e.target)) p.classList.add("hidden");
+});

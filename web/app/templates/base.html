@@ -14,14 +14,33 @@
             <span class="crown">⚔️</span> The Great Books
         </a>
         <nav class="nav-links">
-            <a class="nav-btn {{ 'active' if request.path == '/knights' else '' }}" id="nav-knights" href="/knights">Book of Knights</a>
-            <a class="nav-btn {{ 'active' if request.path == '/lords' else '' }}" id="nav-lords" href="/lords">Book of Lords</a>
-            <a class="nav-btn {{ 'active' if request.path in ['/', '/houses'] else '' }}" id="nav-houses" href="/">Great Houses</a>
-            <a class="nav-btn {{ 'active' if request.path == '/house' else '' }}" id="nav-house" href="/house">Your House</a>
-            <a class="nav-btn {{ 'active' if request.path == '/tournaments' else '' }}" href="/tournaments">Tournaments</a>
-            <a class="nav-btn {{ 'active' if request.path == '/shop' else '' }}" id="nav-shop" href="/shop">Armory Shop</a>
-            <a class="nav-btn hidden {{ 'active' if request.path == '/profile' else '' }}" id="nav-profile" href="/profile">My Profile</a>
-            <a class="nav-btn {{ 'active' if request.path == '/login' else '' }}" id="nav-auth" href="/login">Login / Register</a>
+            <a class="nav-btn {{ 'active' if request.path == '/knights' else '' }}" id="nav-knights"
+                href="/knights">Book of Knights</a>
+            <a class="nav-btn {{ 'active' if request.path == '/lords' else '' }}" id="nav-lords" href="/lords">Book of
+                Lords</a>
+            <a class="nav-btn {{ 'active' if request.path in ['/', '/houses'] else '' }}" id="nav-houses" href="/">Great
+                Houses</a>
+            <a class="nav-btn {{ 'active' if request.path == '/house' else '' }}" id="nav-house" href="/house">Your
+                House</a>
+            <a class="nav-btn {{ 'active' if request.path == '/tournaments' else '' }}"
+                href="/tournaments">Tournaments</a>
+            <a class="nav-btn {{ 'active' if request.path == '/shop' else '' }}" id="nav-shop" href="/shop">Armory
+                Shop</a>
+            <a class="nav-btn hidden {{ 'active' if request.path == '/profile' else '' }}" id="nav-profile"
+                href="/profile">My Profile</a>
+            <div class="inbox-wrapper hidden" id="nav-inbox-wrapper">
+                <button type="button" class="nav-btn" onclick="toggleInboxPopup(event)">🔔</button>
+                <div id="inbox-popup" class="inbox-popup hidden">
+                    <div class="inbox-header">
+                        <span>Notifications</span>
+                        <button type="button" class="btn-secondary" style="padding: 0.2rem 0.5rem; font-size: 0.78rem;"
+                            onclick="clearInbox()">Clear</button>
+                    </div>
+                    <div id="inbox-list"></div>
+                </div>
+            </div>
+            <a class="nav-btn {{ 'active' if request.path == '/login' else '' }}" id="nav-auth" href="/login">Login /
+                Register</a>
             <button class="nav-btn btn-danger hidden" id="nav-logout" onclick="logout()">Logout</button>
         </nav>
     </header>
