@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 from flask import Blueprint, jsonify, request
 
 from ..extensions import db
-from ..models import Approval, House, Requests, User, Notification, Role
+from ..models import Approval, House, Notification, Requests, Role, User
 from .utils import check_expired_requests, login_required
 
 houses_bp = Blueprint("houses", __name__, url_prefix="/api")
@@ -62,14 +62,18 @@ def create_house(current_user):
     current_user.house_id = house.id
     if not approve:
         lords = User.query.join(Role).filter(
-            User.id != current_user.id, db.func.lower(Role.role_name) == "noble"
+            User.id != current_user.id,
+            db.func.lower(Role.role_name) == "noble",
         ).all()
         for lord in lords:
             db.session.add(Notification(
                 receiver_id=lord.id,
                 type="house_ownership_req",
                 entity_id=house.id,
-                payload={"username": current_user.username, "house_name": house.name},
+                payload={
+                    "username": current_user.username,
+                    "house_name": house.name,
+                },
             ))
     db.session.commit()
 
@@ -353,11 +357,14 @@ def create_join_request(current_user, house_id):
         User.house_id == house_id, db.func.lower(Role.role_name) == "noble"
     ).all()
     for lord in lords:
-        db.session.add(Notification(
-            receiver_id=lord.id,
-            type="house_join_req",
-            entity_id=new_req.id,
-            payload={"username": current_user.username, "house_name": house.name},
+       db.session.add(Notification(
+        receiver_id=house.owner_id,
+        type="house_join_req",
+        entity_id=new_req.id,
+        payload={
+            "username": current_user.username,
+            "house_name": house.name,
+        },
     ))
     db.session.commit()
 

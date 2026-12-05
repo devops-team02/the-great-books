@@ -3,11 +3,12 @@ from .duels import duels_bp
 from .houses import houses_bp
 from .knights import knights_bp
 from .lords import lords_bp
+from .notifications import notifications_bp
 from .profile import profile_bp
 from .shop import shop_bp
 from .tournaments import tournaments_bp
 from .web import web_ui
-from .notifications import notifications_bp
+
 
 def register_blueprints(app):
     app.register_blueprint(web_ui)
