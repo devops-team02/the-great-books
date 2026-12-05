@@ -154,7 +154,11 @@ function formatNotif(n) {
     if (n.type === "house_ownership_req") return `${p.username} requested ownership approval for House ${p.house_name}`;
     if (n.type === "house_join_req") return `${p.username} wants to join House ${p.house_name}`;
     if (n.type === "duel_invite") return `${p.challenger} invited you to a ${p.discipline} duel`;
-    if (n.type === "duel_result") return `You won duel vs ${p.opponent} (${p.discipline}) — Reward: ${p.reward}`;
+    if (n.type === "duel_result") {
+        return p.won === false
+            ? `You lost duel vs ${p.opponent} (${p.discipline})`
+            : `You won duel vs ${p.opponent} (${p.discipline}) — Reward: ${p.reward}`;
+    }
     if (n.type === "tournament_result") return `You won ${p.tournament} — Reward: ${p.reward}`;
     return "New notification";
 }

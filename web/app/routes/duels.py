@@ -78,10 +78,22 @@ def play_duel(k1, k2, disc, weapon="", armor="", tournament_id=None):
     if tournament_id is None:
         db.session.flush()
         db.session.add(Notification(
+            receiver_id=k2.id,
+            type="duel_invite",
+            entity_id=duel.id,
+            payload={"challenger": k1.username, "discipline": disc},
+        ))
+        db.session.add(Notification(
             receiver_id=winner.id,
             type="duel_result",
             entity_id=duel.id,
-            payload={"opponent": loser.username, "discipline": disc, "reward": "+1 Victory"},
+            payload={"opponent": loser.username, "discipline": disc, "won": True, "reward": "+1 Victory"},
+        ))
+        db.session.add(Notification(
+            receiver_id=loser.id,
+            type="duel_result",
+            entity_id=duel.id,
+            payload={"opponent": winner.username, "discipline": disc, "won": False, "reward": "None"},
         ))
     return winner
 
