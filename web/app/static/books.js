@@ -86,8 +86,8 @@ function renderCharacterCard(person, bookRole) {
     const houseLabel = person.is_white_knight
         ? "White Knight (Kingsguard)"
         : (houseName ? "House " + houseName : (bookRole === "noble" ? "Great House" : "Free Banner"));
-    const motto = houseName && HOUSE_MOTTOS[houseName]
-        ? HOUSE_MOTTOS[houseName]
+    const motto = houseObj && houseObj.motto
+        ? houseObj.motto
         : (bookRole === "noble" ? "By Right of Blood" : "Sword for Hire");
     const bannerStyle = getHouseBannerStyle(person.house_id);
     const initials = getInitials(person.username);

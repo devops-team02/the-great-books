@@ -272,3 +272,13 @@ class KnightEquipment(db.Model):
             "tier >= 1 AND tier <= 3", name="check_equipment_tier"
         ),
     )
+class Notification(db.Model):
+    __tablename__ = "notifications"
+
+    id = db.Column(db.Integer, primary_key=True)
+    receiver_id = db.Column(
+        db.Integer, db.ForeignKey("users.id"), nullable=False
+    )
+    type = db.Column(db.String(20), nullable=False)
+    entity_id = db.Column(db.Integer, nullable=True)
+    payload = db.Column(db.JSON, nullable=False)
