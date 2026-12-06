@@ -80,7 +80,7 @@ def register():
     db.session.flush()
 
     if photo and photo.filename:
-        user.photo_url = save_uploaded_photo(photo, user.id, user.username)
+        user.photo_url = save_uploaded_photo(photo, user.id)
 
     if role.role_name.lower() == "knight":
         stat = Stat(user_id=user.id, strength=10, defense=10, endurance=10)

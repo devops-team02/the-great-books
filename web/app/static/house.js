@@ -51,7 +51,7 @@ function createMemberCard(member, house) {
     const initials = getInitials(member.username);
 
     const avatarHtml = member.photo_url
-        ? `<img src="/static/pictures/${member.photo_url}" alt="" class="crest-monogram" style="object-fit: cover; padding: 0;" onerror="this.outerHTML='<div class=\\'crest-monogram\\'>${initials}</div>'">`
+        ? `<img src="${member.photo_url}" alt="" class="crest-monogram" style="object-fit: cover; padding: 0;" onerror="this.outerHTML='<div class=\\'crest-monogram\\'>${initials}</div>'">`
         : `<div class="crest-monogram">${initials}</div>`;
 
     const isLordOfHouse = currentUser && currentUser.role && currentUser.role.toLowerCase() === "noble" && currentUser.id !== member.id;
@@ -385,7 +385,7 @@ function createApplicationItem(app) {
     const initials = getInitials(app.username);
 
     const avatarHtml = app.photo_url
-        ? `<img src="/static/pictures/${app.photo_url}" alt="${app.username}" class="crest-monogram" style="width: 48px; height: 48px; object-fit: cover; padding: 0; flex-shrink: 0;" onerror="this.outerHTML='<div class=\\'crest-monogram\\' style=\\'width: 48px; height: 48px; font-size: 1.1rem; flex-shrink: 0;\\'>${initials}</div>'">`
+        ? `<img src="${app.photo_url}" alt="${app.username}" class="crest-monogram" style="width: 48px; height: 48px; object-fit: cover; padding: 0; flex-shrink: 0;" onerror="this.outerHTML='<div class=\\'crest-monogram\\' style=\\'width: 48px; height: 48px; font-size: 1.1rem; flex-shrink: 0;\\'>${initials}</div>'">`
         : `<div class="crest-monogram" style="width: 48px; height: 48px; font-size: 1.1rem; flex-shrink: 0;">${initials}</div>`;
 
     let statsHtml = "";

@@ -188,7 +188,7 @@ async function loadTournamentDetail() {
             const initials = getInitials(p.username);
 
             const avatarHtml = p.photo_url
-                ? '<img src="/static/pictures/' + p.photo_url + '" alt="" class="crest-monogram" style="object-fit: cover; padding: 0;" onerror="this.outerHTML=\'<div class=\\\'crest-monogram\\\'>' + initials + '</div>\'">'
+                ? '<img src="' + p.photo_url + '" alt="" class="crest-monogram" style="object-fit: cover; padding: 0;" onerror="this.outerHTML=\'<div class=\\\'crest-monogram\\\'>' + initials + '</div>\'">'
                 : '<div class="crest-monogram">' + initials + '</div>';
 
             return (
