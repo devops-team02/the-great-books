@@ -1,0 +1,30 @@
+---
+plugin: amazon.aws.aws_ec2
+
+regions:
+  - eu-north-1
+
+filters:
+  tag:Project: the-great-books
+  tag:Environment: dev
+  tag:Role:
+    - backend
+    - database
+    - consul
+  instance-state-name: running
+
+hostnames:
+  - instance-id
+
+compose:
+  ansible_host: instance_id
+  node_private_ip: private_ip_address
+
+groups:
+  application_servers: ec2_tags.Role == 'backend'
+  database_servers: ec2_tags.Role == 'database'
+  consul_servers: ec2_tags.Role == 'consul'
+
+strict: true
+strict_permissions: true
+cache: false

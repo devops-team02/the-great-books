@@ -1,0 +1,32 @@
+---
+- name: Install common packages on all hosts
+  hosts: "all:!control_nodes"
+  become: true
+  roles:
+    - common
+
+- name: Configure Consul servers
+  hosts: consul_servers
+  become: true
+  roles:
+    - consul
+
+- name: Configure Consul client agents
+  hosts: "application_servers:database_servers:load_balancers"
+  become: true
+  roles:
+    - consul
+
+- name: Configure PostgreSQL database server
+  hosts: database_servers
+  become: true
+  roles:
+    - postgresql
+
+- name: Configure Application server
+  hosts: application_servers
+  become: true
+  strategy: linear
+  any_errors_fatal: true
+  roles:
+    - app

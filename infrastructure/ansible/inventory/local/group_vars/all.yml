@@ -1,0 +1,14 @@
+---
+environment: local
+ansible_connection: ssh
+ansible_user: vagrant
+ansible_ssh_private_key_file: /home/vagrant/.ssh/ansible_key
+ansible_python_interpreter: /usr/bin/python3
+node_private_ip: "{{ ansible_host }}"
+consul_datacenter: "tournament_app_dc"
+consul_boostrap_expect: 1
+consul_cloud_auto_join: false
+nfs_enabled: true
+nfs_server_address: "192.168.56.10"
+manage_lb_host_firewall: true
+load_balancer_ip: "192.168.56.10"

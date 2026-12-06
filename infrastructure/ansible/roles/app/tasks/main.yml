@@ -24,17 +24,52 @@
     group: "{{ app_group }}"
     mode: '0755'
 
-- name: Synchronize web application files
-  ansible.builtin.synchronize:
-    src: "{{ web_src_dir | default(playbook_dir + '/../../web/') }}"
-    dest: "{{ app_dir }}/"
-    delete: false
-    rsync_opts:
-      - "--exclude=.git"
-      - "--exclude=__pycache__"
-      - "--exclude=*.pyc"
-      - "--exclude=.pytest_cache"
-  notify: Restart Web Service
+- name: Deploy web application files
+  block:
+    - name: Create temporary application archive file
+      ansible.builtin.tempfile:
+        state: file
+        suffix: .tar.gz
+      delegate_to: localhost
+      become: false
+      register: app_archive
+
+    - name: Archive application source files
+      ansible.builtin.command:
+        argv:
+          - tar
+          - --exclude=.git
+          - --exclude=__pycache__
+          - --exclude=*.pyc
+          - --exclude=.pytest_cache
+          - --exclude=.env
+          - --exclude=.venv
+          - --exclude=venv
+          - -czf
+          - "{{ app_archive.path }}"
+          - -C
+          - "{{ web_src_dir | default(playbook_dir + '/../../web/') }}"
+          - .
+      delegate_to: localhost
+      become: false
+      changed_when: false
+
+    - name: Extract application files on target server
+      ansible.builtin.unarchive:
+        src: "{{ app_archive.path }}"
+        dest: "{{ app_dir }}/"
+        owner: "{{ app_user }}"
+        group: "{{ app_group }}"
+      notify: Restart Web Service
+
+  always:
+    - name: Remove temporary application archive
+      ansible.builtin.file:
+        path: "{{ app_archive.path }}"
+        state: absent
+      delegate_to: localhost
+      become: false
+      when: app_archive.path is defined
 
 - name: Install requirements into virtualenv
   ansible.builtin.pip:
@@ -62,6 +97,7 @@
     group: "{{ app_group }}"
     mode: '0600'
   notify: Restart Web Service
+  no_log: true
 
 - name: Ensure DATABASE_URI is present in .env
   ansible.builtin.lineinfile:
@@ -70,6 +106,7 @@
     regexp: '^DATABASE_URI='
     state: present
   notify: Restart Web Service
+  no_log: true
 
 - name: Ensure permissions on application directory
   ansible.builtin.file:
@@ -78,47 +115,14 @@
     group: "{{ app_group }}"
     recurse: true
 
-- name: Ensure NFS mount directory exists
-  ansible.builtin.file:
-    path: "{{ nfs_client_mount_dir }}"
-    state: directory
-    owner: "{{ app_user }}"
-    group: "{{ app_group }}"
-    mode: "0755"
-
-- name: Configure persistent NFS mount
-  ansible.builtin.lineinfile:
-    path: /etc/fstab
-    regexp: "^\\S+:{{ nfs_server_export_dir | regex_escape }}\\s+{{ nfs_client_mount_dir | regex_escape }}\\s+nfs\\s"
-    line: "{{ nfs_server_address }}:{{ nfs_server_export_dir }} {{ nfs_client_mount_dir }} nfs defaults,_netdev 0 0"
-    state: present
-
-- name: Check whether NFS mount is active
-  ansible.builtin.command: "mountpoint -q {{ nfs_client_mount_dir }}"
-  register: nfs_mount_status
-  changed_when: false
-  failed_when: false
-
-- name: Wait for NFS server to become available
-  ansible.builtin.wait_for:
-    host: "{{ nfs_server_address }}"
-    port: 2049
-    timeout: 60
-  when: nfs_mount_status.rc != 0
-
-- name: Mount NFS share
-  ansible.builtin.command: "mount {{ nfs_client_mount_dir }}"
-  when: nfs_mount_status.rc != 0
-
 - name: Wait for Database to become reachable
   ansible.builtin.wait_for:
     host: "{{ db_host }}"
     port: "{{ db_port }}"
     timeout: 60
     state: started
-  when: inventory_hostname == 'app1'
 
-- name: Run database migrations and seed DB (only on app1)
+- name: Run database migrations and seed DB
   ansible.builtin.command:
     cmd: "{{ app_dir }}/venv/bin/flask {{ item }}"
     chdir: "{{ app_dir }}"
@@ -127,7 +131,7 @@
   loop:
     - "db upgrade heads"
     - "seed-db"
-  when: inventory_hostname == 'app1'
+  when: inventory_hostname == (ansible_play_hosts_all | sort | first)
 
 - name: Configure systemd service for web application
   ansible.builtin.template:
@@ -185,4 +189,5 @@
     destination_port: "80"
     jump: ACCEPT
     state: present
+  when: manage_lb_host_firewall | bool
   notify: Save firewall rules
