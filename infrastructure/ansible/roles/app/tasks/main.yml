@@ -47,7 +47,7 @@
           - -czf
           - "{{ app_archive.path }}"
           - -C
-          - "{{ web_src_dir | default(playbook_dir + '/../../web/') }}"
+          - "{{ web_src_dir | default(playbook_dir + '/../../../web/') }}"
           - .
       delegate_to: localhost
       become: false
