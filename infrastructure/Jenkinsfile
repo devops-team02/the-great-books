@@ -43,6 +43,11 @@ pipeline {
 
         stage('Deploy') {
             steps {
+                script {
+                    sh '''
+                        ansible-galaxy collection install -r requirements.yml
+                    '''
+                }
                 dir('infrastructure/ansible') {
                     ansiblePlaybook(
                         playbook: 'playbooks/site.yml',
