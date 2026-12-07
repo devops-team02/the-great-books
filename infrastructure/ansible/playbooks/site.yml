@@ -30,3 +30,10 @@
   any_errors_fatal: true
   roles:
     - app
+
+- name: Configure load balancer server
+  hosts: load_balancers
+  become: true
+  roles:
+    - nginx
+
