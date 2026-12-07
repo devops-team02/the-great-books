@@ -21,9 +21,9 @@ compose:
   node_private_ip: private_ip_address
 
 groups:
-  application_servers: ec2_tags.Role == 'backend'
-  database_servers: ec2_tags.Role == 'database'
-  consul_servers: ec2_tags.Role == 'consul'
+  application_servers: tags.Role == 'app'
+  database_servers: tags.Role == 'db'
+  consul_servers: tags.Role == 'consul'
 
 strict: true
 strict_permissions: true
