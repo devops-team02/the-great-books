@@ -5,11 +5,11 @@ regions:
   - eu-north-1
 
 filters:
-  tag:Project: the-great-books
   tag:Environment: dev
   tag:Role:
-    - backend
-    - database
+    - app
+    - db
+    - nginx-nat
     - consul
   instance-state-name: running
 
