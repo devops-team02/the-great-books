@@ -23,6 +23,7 @@ compose:
 groups:
   application_servers: tags.Role == 'app'
   database_servers: tags.Role == 'db'
+  load_balancers: tags.Role == 'nginx-nat'
   consul_servers: tags.Role == 'consul'
 
 strict: true
