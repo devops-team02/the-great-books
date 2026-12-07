@@ -2,7 +2,7 @@
 environment: dev
 ansible_connection: amazon.aws.aws_ssm
 ansible_aws_ssm_region: eu-north-1
-ansible_aws_ssm_bucked_name: dev-ssm-files-20261207123859561000000001
+ansible_aws_ssm_bucket_name: dev-ssm-files-20261207123859561000000001
 ansible_python_interpreter: /usr/bin/python3
 consul_datacenter: "the-great-books-dev"
 consul_bootstrap: 1
