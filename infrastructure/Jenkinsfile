@@ -43,14 +43,16 @@ pipeline {
 
         stage('Deploy') {
             steps {
-                ansiblePlaybook(
-                    playbook: 'infrastructure/ansible/site.yml',
-                    inventory: 'infrastructure/ansible/inventory/hosts.yml',
-                    credentialsId: 'ansible-ssh-key',
-                    disableHostKeyChecking: true,
-                    colorized: true,
-                    extras: "-e env_file_path=${ENV_FILE} -v"
-                )
+                dir('infrastructure/ansible') {
+                    ansiblePlaybook(
+                        playbook: 'site.yml',
+                        inventory: 'inventory/hosts.yml',
+                        credentialsId: 'ansible-ssh-key',
+                        disableHostKeyChecking: true,
+                        colorized: true,
+                        extras: "-e env_file_path=${ENV_FILE} -v"
+                    )
+                }
             }
         }
 
