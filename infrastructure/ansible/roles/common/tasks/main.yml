@@ -56,6 +56,7 @@
     - { protocol: "icmp", icmp_type: "echo-request", source: "192.168.56.0/24", comment: "Allow internal ping" }
     - { protocol: "tcp", destination_port: "22", comment: "Allow SSH" }
   notify: Save firewall rules
+  when: manage_lb_host_firewall | default(false) | bool
 
 - name: Allow Jenkins web traffic on control nodes
   ansible.builtin.iptables:
@@ -66,6 +67,7 @@
     comment: "Allow Jenkins web interface"
     state: present
   notify: Save firewall rules
+  when: manage_lb_host_firewall | default(false) | bool
 
 - name: Set firewall default policies
   ansible.builtin.iptables:
@@ -75,6 +77,7 @@
     - INPUT
     - FORWARD
   notify: Save firewall rules
+  when: manage_lb_host_firewall | default(false) | bool
 
 - name: Ensure SSH hardening configuration directory exists
   ansible.builtin.file:
