@@ -8,6 +8,8 @@ load_dotenv()
 class Config:
     SECRET_KEY = os.getenv("SECRET_KEY")
     IP_SECRET = os.getenv("IP_SECRET")
+    S3_BUCKET_NAME = os.getenv("S3_BUCKET_NAME")
+    AWS_REGION = os.getenv("AWS_REGION")
     if not SECRET_KEY:
         raise RuntimeError("SECRET_KEY is not set in environment or .env file")
     if not IP_SECRET:

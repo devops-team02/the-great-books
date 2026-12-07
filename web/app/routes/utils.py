@@ -1,17 +1,14 @@
 import hashlib
 import hmac
-import random
 from datetime import datetime
 from functools import wraps
-from pathlib import Path
 
+import boto3
+from botocore.client import Config
 from flask import current_app, jsonify, make_response, request
-from werkzeug.utils import secure_filename
 
 from ..extensions import db
 from ..models import Requests, Session, User
-
-photo_path = Path(__file__).parent.parent / "static" / "pictures"
 
 
 def hash_ip(ip: str) -> str:
@@ -71,20 +68,26 @@ def compare_ip():
     return False
 
 
-def save_uploaded_photo(photo, user_id, user_name):
+def save_uploaded_photo(photo, user_id):
     if not photo or not photo.filename:
         return None
     ext = photo.filename.rsplit(".", 1)[-1].lower()
     if ext not in ("png", "jpg", "jpeg", "webp"):
         return None
 
-    safe_user_name = secure_filename(user_name) or str(user_id)
-    photo_name = f"{safe_user_name}-{random.randint(0, 100)}.jpg"
-    photo_path.mkdir(parents=True, exist_ok=True)
-    photo_file = photo_path / photo_name
-    with photo_file.open("wb") as f:
-        f.write(photo.read())
+    s3_client = boto3.client(
+        "s3",
+        region_name=current_app.config.get("AWS_REGION"),
+        config=Config(signature_version="s3v4")
+    )
 
+    photo_name = f"avatars/{user_id}-{int(datetime.now().timestamp())}.{ext}"
+    s3_client.upload_fileobj(
+        photo.stream,
+        current_app.config.get("S3_BUCKET_NAME"),
+        photo_name,
+        ExtraArgs={"ContentType": photo.mimetype or "application/octet-stream"},
+    )
 
     return photo_name
 

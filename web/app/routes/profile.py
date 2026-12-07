@@ -200,7 +200,7 @@ def update_me(current_user):
             ), 400
 
         encoded_url = save_uploaded_photo(
-            photo_file, current_user.id, current_user.username
+            photo_file, current_user.id
         )
         if not encoded_url:
             return jsonify({"error": "Failed to process uploaded image."}), 400
