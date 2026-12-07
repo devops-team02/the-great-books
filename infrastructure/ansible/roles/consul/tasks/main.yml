@@ -53,7 +53,7 @@
     owner: consul
     group: consul
     mode: '0644'
-    validate: "consul validate %s"
+    validate: "consul validate -config-format=hcl %s"
   notify: Reload Consul
 
 - name: Copy Consul service definition
