@@ -11,7 +11,6 @@
       - python3-venv
       - libpq-dev
       - rsync
-      - nfs-common
     state: present
     update_cache: true
     cache_valid_time: 3600
@@ -48,7 +47,7 @@
           - -czf
           - "{{ app_archive.path }}"
           - -C
-          - "{{ web_src_dir | default(playbook_dir + '/../../web/') }}"
+          - "{{ web_src_dir | default(playbook_dir + '/../../../web/') }}"
           - .
       delegate_to: localhost
       become: false

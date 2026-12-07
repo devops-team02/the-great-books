@@ -5,11 +5,11 @@ regions:
   - eu-north-1
 
 filters:
-  tag:Project: the-great-books
   tag:Environment: dev
   tag:Role:
-    - backend
-    - database
+    - app
+    - db
+    - nginx-nat
     - consul
   instance-state-name: running
 
@@ -21,9 +21,10 @@ compose:
   node_private_ip: private_ip_address
 
 groups:
-  application_servers: ec2_tags.Role == 'backend'
-  database_servers: ec2_tags.Role == 'database'
-  consul_servers: ec2_tags.Role == 'consul'
+  application_servers: tags.Role == 'app'
+  database_servers: tags.Role == 'db'
+  load_balancers: tags.Role == 'nginx-nat'
+  consul_servers: tags.Role == 'consul'
 
 strict: true
 strict_permissions: true

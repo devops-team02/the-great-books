@@ -44,6 +44,13 @@ pipeline {
         stage('Deploy') {
             steps {
                 dir('infrastructure/ansible') {
+                    script {
+                        sh '''
+                            ansible-galaxy collection install -r requirements.yml
+                        '''
+                    }
+                }
+                dir('infrastructure/ansible') {
                     ansiblePlaybook(
                         playbook: 'playbooks/site.yml',
                         inventory: 'inventory/dev/hosts.aws_ec2.yml',

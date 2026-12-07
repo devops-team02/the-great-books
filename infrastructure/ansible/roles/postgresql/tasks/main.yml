@@ -53,13 +53,3 @@
     type: schema
     privs: ALL
     state: present
-
-- name: Allow PostgreSQL traffic from authorized network
-  ansible.builtin.iptables:
-    chain: INPUT
-    protocol: tcp
-    destination_port: "{{ postgresql_port }}"
-    source: "{{ postgresql_allowed_network }}"
-    ctstate: NEW
-    jump: ACCEPT
-  notify: Save firewall rules
