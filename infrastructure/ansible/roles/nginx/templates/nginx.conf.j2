@@ -1,6 +1,6 @@
 upstream the-great-books {
         {% for host in groups['application_servers'] %}
-                server {{ hostvars[host]['ansible_host'] }}:{{nginx_backend_port}} max_fails={{ nginx_max_fails }} fail_timeout={{ nginx_fail_timeout }};
+                server {{ hostvars[host]['node_private_ip'] }}:{{ nginx_backend_port }} max_fails={{ nginx_max_fails }} fail_timeout={{ nginx_fail_timeout }};
         {% endfor %}
 }
 
