@@ -1,0 +1,21 @@
+---
+- name: Install and configure Datadog Agent
+  ansible.builtin.include_role:
+    name: datadog.dd.agent
+    apply:
+      tags:
+        - datadog
+      no_log: true
+  vars:
+    datadog_api_key: "{{ lookup('env', 'DATADOG_API_KEY') }}"
+    datadog_agent_major_version: 7
+    datadog_site: "datadoghq.eu"
+    datadog_config:
+      tags:
+        - "project:the-great-books"
+        - "env:{{ environment }}"
+        - "role:{{ (tags | default({})).get('Role', 'unknown') }}"
+      logs_enabled: false
+      apm_config:
+        enabled: false
+  no_log: true
