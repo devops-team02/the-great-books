@@ -45,6 +45,19 @@
   loop:
     - /etc/consul.d
     - /var/lib/consul
+    - /etc/consul.d/tls
+
+- name: Install the public CA on all agents and the server identity on servers
+  ansible.builtin.copy:
+    content: "{{ consul_vault[consul_datacenter][item] }}"
+    dest: "/etc/consul.d/tls/{{ item }}"
+    owner: root
+    group: consul
+    mode: "{{ '0640' if item == 'server.key' else '0644' }}"
+  loop: "{{ ['ca.pem', 'server.pem', 'server.key'] if consul_is_server else ['ca.pem'] }}"
+  diff: false
+  no_log: true
+  register: consul_tls
 
 - name: Generate Consul configuration
   ansible.builtin.template:
@@ -52,9 +65,11 @@
     dest: /etc/consul.d/consul.hcl
     owner: consul
     group: consul
-    mode: '0644'
+    mode: '0640'
     validate: "consul validate -config-format=hcl %s"
-  notify: Reload Consul
+  no_log: true
+  diff: false
+  register: consul_config
 
 - name: Copy Consul service definition
   ansible.builtin.copy:
@@ -112,7 +127,7 @@
   ansible.builtin.systemd:
     name: consul
     enabled: true
-    state: started
+    state: "{{ 'restarted' if consul_config.changed or consul_tls.changed else 'started' }}"
 
 - name: Allow Consul traffic
   ansible.builtin.iptables:
@@ -128,9 +143,74 @@
     - { port: 8301, proto: udp, name: "Serf LAN UDP" }
     - { port: 8302, proto: tcp, name: "Serf WAN TCP" }
     - { port: 8302, proto: udp, name: "Serf WAN UDP" }
-    - { port: 8500, proto: tcp, name: "HTTP API" }
     - { port: 8501, proto: tcp, name: "HTTPS API" }
     - { port: 8502, proto: tcp, name: "gRPC API" }
     - { port: 8600, proto: tcp, name: "DNS TCP" }
     - { port: 8600, proto: udp, name: "DNS UDP" }
   notify: Save firewall rules
+
+- name: Configure the datacenter agent token
+  when: inventory_hostname == groups['consul_servers'][0]
+  no_log: true
+  environment:
+    SSL_CERT_FILE: /etc/consul.d/tls/ca.pem
+  vars:
+    api: https://127.0.0.1:8501/v1/acl/token
+    credentials: "{{ consul_vault[consul_datacenter] }}"
+    nodes: "{{ (groups['consul_servers'] + groups['application_servers'] + groups['database_servers'] + groups['load_balancers']) | unique | sort }}"
+    services: [consul, load-balancer, nfs-server, postgres, the-great-books-web]
+  block:
+    - name: Read the agent token and its current identities
+      ansible.builtin.uri:
+        url: "{{ api }}/self"
+        headers:
+          X-Consul-Token: "{{ credentials.agent_token }}"
+        status_code: [200, 403]
+      register: agent_acl
+      until: agent_acl.status in [200, 403]
+      retries: 30
+      delay: 2
+
+    - name: Grant the agent token its inventory nodes and service names
+      ansible.builtin.uri:
+        url: "{{ api ~ '/' ~ agent_acl.json.AccessorID if agent_acl.status == 200 else api }}"
+        method: PUT
+        headers:
+          X-Consul-Token: "{{ credentials.management_token }}"
+        body_format: json
+        body: |
+          {
+            "Description": "Consul agents",
+            "SecretID": "{{ credentials.agent_token }}",
+            "NodeIdentities": [
+              {% for node in nodes %}{"NodeName":"{{ node }}","Datacenter":"{{ consul_datacenter }}"}{{ "," if not loop.last }}{% endfor %}
+            ],
+            "ServiceIdentities": [
+              {% for service in services %}{"ServiceName":"{{ service }}"}{{ "," if not loop.last }}{% endfor %}
+            ]
+          }
+      changed_when: true
+      when: >-
+        agent_acl.status != 200 or
+        (agent_acl.json.NodeIdentities | map(attribute='NodeName') | sort | list) != nodes or
+        (agent_acl.json.ServiceIdentities | map(attribute='ServiceName') | sort | list) != services
+
+- name: Read the public roots used by auto-enrolled agents
+  ansible.builtin.uri:
+    url: https://127.0.0.1:8501/v1/connect/ca/roots
+  environment:
+    SSL_CERT_FILE: /etc/consul.d/tls/ca.pem
+  delegate_to: "{{ groups['consul_servers'][0] }}"
+  run_once: true
+  register: consul_public_roots
+  until: consul_public_roots.status == 200 and consul_public_roots.json.Roots | length > 0
+  retries: 15
+  delay: 2
+
+- name: Install HTTPS trust bundle for local API clients
+  ansible.builtin.copy:
+    dest: /etc/consul.d/tls/https-ca.pem
+    mode: '0644'
+    content: |
+      {{ consul_vault[consul_datacenter]['ca.pem'] | trim }}
+      {{ consul_public_roots.json.Roots | map(attribute='RootCert') | join('\n') }}

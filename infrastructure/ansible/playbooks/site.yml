@@ -8,12 +8,18 @@
 - name: Configure Consul servers
   hosts: consul_servers
   become: true
+  tags: [consul]
+  vars_files:
+    - ../group_vars/all/vault.yml
   roles:
     - consul
 
 - name: Configure Consul client agents
   hosts: "application_servers:database_servers:load_balancers"
   become: true
+  tags: [consul]
+  vars_files:
+    - ../group_vars/all/vault.yml
   roles:
     - consul
 

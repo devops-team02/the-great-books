@@ -11,7 +11,9 @@
   notify: Reload Consul
 
 - name: Reload Consul
-  ansible.builtin.command: consul reload
+  ansible.builtin.systemd:
+    name: consul
+    state: reloaded
 
 - name: Save firewall rules
   ansible.builtin.command: netfilter-persistent save
