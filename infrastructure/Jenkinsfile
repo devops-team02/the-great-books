@@ -64,7 +64,6 @@ pipeline {
                                 colorized: true,
                                 extras: "-e env_file_path=${ENV_FILE} -v"
                             )
-                        }
                     }
                 }
             }
