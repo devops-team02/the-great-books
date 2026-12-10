@@ -59,6 +59,7 @@ pipeline {
                                 playbook: 'playbooks/site.yml',
                                 inventory: 'inventory/dev/hosts.aws_ec2.yml',
                                 credentialsId: 'ansible-ssh-key',
+                                vaultCredentialsId: 'ansible-vault-password',
                                 disableHostKeyChecking: true,
                                 colorized: true,
                                 extras: "-e env_file_path=${ENV_FILE} -v"
