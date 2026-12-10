@@ -51,18 +51,22 @@ pipeline {
                     }
                 }
                 dir('infrastructure/ansible') {
-                    ansiblePlaybook(
-                        playbook: 'playbooks/site.yml',
-                        inventory: 'inventory/dev/hosts.aws_ec2.yml',
-                        credentialsId: 'ansible-ssh-key',
-                        disableHostKeyChecking: true,
-                        colorized: true,
-                        extras: "-e env_file_path=${ENV_FILE} -v"
-                    )
+                    withCredentials([string(
+                        credentialsId: 'datadog-api-key',
+                        variable: 'DATADOG_API_KEY'
+                    )]) {
+                            ansiblePlaybook(
+                                playbook: 'playbooks/site.yml',
+                                inventory: 'inventory/dev/hosts.aws_ec2.yml',
+                                credentialsId: 'ansible-ssh-key',
+                                disableHostKeyChecking: true,
+                                colorized: true,
+                                extras: "-e env_file_path=${ENV_FILE} -v"
+                            )
+                    }
                 }
             }
         }
-
     }
 
     post {

@@ -159,3 +159,13 @@
     mode: "0600"
   no_log: true
   when: deploy_public_key is match('^(ssh-(rsa|ed25519)|ecdsa-sha2-[^ ]+) [^ ]+')
+
+- name: Configure Datadog monitoring
+  ansible.builtin.include_tasks:
+    file: datadog.yml
+    apply:
+      tags:
+        - datadog
+  when: lookup('env', 'DATADOG_API_KEY') | length > 0
+  tags:
+    - datadog

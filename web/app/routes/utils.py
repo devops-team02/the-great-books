@@ -86,7 +86,7 @@ def save_uploaded_photo(photo, user_id):
         photo.stream,
         current_app.config.get("S3_BUCKET_NAME"),
         photo_name,
-        ExtraArgs={"ContentType": photo.mimetype or "application/octet-stream"},
+        ExtraArgs={"ContentType": photo.mimetype or "application/octet-stream"}
     )
 
     return photo_name
