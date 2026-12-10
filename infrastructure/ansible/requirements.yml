@@ -6,3 +6,5 @@ collections:
   - name: community.postgresql
 
   - name: ansible.posix
+
+  - name: datadog.dd
