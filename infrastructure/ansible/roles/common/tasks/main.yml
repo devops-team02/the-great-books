@@ -1,10 +1,4 @@
 ---
-- name: Switch Ubuntu apt mirror to a faster regional mirror
-  ansible.builtin.replace:
-    path: /etc/apt/sources.list
-    regexp: 'http://archive\.ubuntu\.com/ubuntu'
-    replace: 'http://ua.archive.ubuntu.com/ubuntu'
-
 - name: Update and upgrade apt packages
   ansible.builtin.apt:
     upgrade: yes
@@ -108,57 +102,6 @@
       AllowAgentForwarding no
       AllowTcpForwarding no
   notify: Reload SSH
-
-- name: Validate SSH configuration
-  ansible.builtin.command: sshd -t
-  changed_when: false
-
-- name: Load deploy public key from environment file
-  ansible.builtin.set_fact:
-    deploy_public_key: >-
-      {{ lookup('ansible.builtin.ini', 'SSH_PUB_KEY type=properties file=' ~ ssh_env_file_path)
-         | trim | regex_replace('^"|"$', '') }}
-  no_log: true
-
-- name: Create deploy user
-  ansible.builtin.user:
-    name: deploy
-    groups: sudo
-    append: true
-    shell: /bin/bash
-    create_home: true
-    state: present
-  when: deploy_public_key is match('^(ssh-(rsa|ed25519)|ecdsa-sha2-[^ ]+) [^ ]+')
-
-- name: Grant passwordless sudo to deploy user
-  ansible.builtin.copy:
-    dest: /etc/sudoers.d/99-deploy-user
-    content: "deploy ALL=(ALL) NOPASSWD:ALL\n"
-    owner: root
-    group: root
-    mode: "0440"
-    validate: "visudo -cf %s"
-  when: deploy_public_key is match('^(ssh-(rsa|ed25519)|ecdsa-sha2-[^ ]+) [^ ]+')
-
-- name: Ensure deploy SSH directory exists
-  ansible.builtin.file:
-    path: /home/deploy/.ssh
-    state: directory
-    owner: deploy
-    group: deploy
-    mode: "0700"
-  when: deploy_public_key is match('^(ssh-(rsa|ed25519)|ecdsa-sha2-[^ ]+) [^ ]+')
-
-- name: Add deploy public key
-  ansible.builtin.lineinfile:
-    path: /home/deploy/.ssh/authorized_keys
-    line: "{{ deploy_public_key }}"
-    create: true
-    owner: deploy
-    group: deploy
-    mode: "0600"
-  no_log: true
-  when: deploy_public_key is match('^(ssh-(rsa|ed25519)|ecdsa-sha2-[^ ]+) [^ ]+')
 
 - name: Configure Datadog monitoring
   ansible.builtin.include_tasks:
