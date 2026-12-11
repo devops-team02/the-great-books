@@ -3,7 +3,16 @@ import random
 from flask import Blueprint, jsonify, request
 
 from ..extensions import db
-from ..models import Duel, Notification, Stat, Tournament, User
+from ..models import (
+    Duel,
+    KnightEquipment,
+    Notification,
+    Participant,
+    ShopItem,
+    Stat,
+    Tournament,
+    User,
+)
 from .utils import login_required
 
 duels_bp = Blueprint("duels", __name__, url_prefix="/api")
@@ -13,6 +22,25 @@ WEIGHTS = {
     "melee": (1.2, 1.3, 0.5),
     "archery": (1.0, 0.5, 1.5),
 }
+
+
+def _get_equipped_gear(user_id):
+    rows = KnightEquipment.query.filter_by(
+        user_id=user_id, is_equipped=True
+    ).all()
+    weapon = ""
+    armor = ""
+    for row in rows:
+        shop_item = row.shop_item
+        if not shop_item and str(row.item_key).isdigit():
+            shop_item = ShopItem.query.get(int(row.item_key))
+        if not shop_item:
+            continue
+        if row.category == "weapon":
+            weapon = shop_item.name
+        elif row.category == "armor":
+            armor = shop_item.name
+    return weapon, armor
 
 
 def get_stats(k):
@@ -32,24 +60,11 @@ def get_stats(k):
 def calc_power(k, disc):
     s = get_stats(k)
     w1, w2, w3 = WEIGHTS[disc]
-    effective_stats = {
-        "strength": s.strength or 0,
-        "defense": s.defense or 0,
-        "endurance": s.endurance or 0,
-    }
-    for equipment in k.knight_equipment:
-        if not equipment.is_equipped or not equipment.shop_item:
-            continue
-        stat_field = equipment.shop_item.stat_field
-        if stat_field in effective_stats:
-            effective_stats[stat_field] += (
-                equipment.shop_item.stat_bonus * equipment.tier
-            )
 
     return (
-        effective_stats["strength"] * w1
-        + effective_stats["defense"] * w2
-        + effective_stats["endurance"] * w3
+        (s.strength or 0) * w1
+        + (s.defense or 0) * w2
+        + (s.endurance or 0) * w3
     )
 
 
@@ -112,19 +127,39 @@ def play_duel(k1, k2, disc, weapon="", armor="", tournament_id=None):
 @login_required
 def get_duels(current_user):
     duels = Duel.query.order_by(Duel.id.desc()).limit(10).all()
-    return jsonify(
-        [
+    result = []
+    for d in duels:
+        if d.tournament_id:
+            p1 = Participant.query.filter_by(
+                tournament_id=d.tournament_id, knight_id=d.challenger_id
+            ).first()
+            p2 = Participant.query.filter_by(
+                tournament_id=d.tournament_id, knight_id=d.opponent_id
+            ).first()
+            c_weapon = (p1.weapon if p1 else d.weapon) or ""
+            c_armor = (p1.armor if p1 else d.armor) or ""
+            o_weapon = (p2.weapon if p2 else "") or ""
+            o_armor = (p2.armor if p2 else "") or ""
+        else:
+            c_weapon = d.weapon or ""
+            c_armor = d.armor or ""
+            o_weapon, o_armor = _get_equipped_gear(d.opponent_id)
+
+        result.append(
             {
                 "challenger": d.challenger.username,
+                "challenger_weapon": c_weapon,
+                "challenger_armor": c_armor,
                 "opponent": d.opponent.username,
+                "opponent_weapon": o_weapon,
+                "opponent_armor": o_armor,
                 "winner": d.winner.username,
                 "discipline": d.discipline,
-                "weapon": d.weapon or "",
-                "armor": d.armor or "",
+                "weapon": c_weapon,
+                "armor": c_armor,
             }
-            for d in duels
-        ]
-    ), 200
+        )
+    return jsonify(result), 200
 
 
 @duels_bp.route("/duels", methods=["POST"])
@@ -187,19 +222,23 @@ def run_tournament(current_user, tournament_id):
 
         for i in range(0, len(knights), 2):
             k1, k2 = knights[i], knights[i + 1]
-            p = info[k1.id]
+            p1, p2 = info[k1.id], info[k2.id]
             w = play_duel(
-                k1, k2, p.discipline, p.weapon or "", p.armor or "", t.id
+                k1, k2, p1.discipline, p1.weapon or "", p1.armor or "", t.id
             )
             next_round.append(w)
             matches.append(
                 {
                     "match": len(matches) + 1,
                     "knight1": k1.username,
+                    "knight1_weapon": p1.weapon or "",
+                    "knight1_armor": p1.armor or "",
                     "knight2": k2.username,
-                    "discipline": p.discipline,
-                    "weapon": p.weapon or "",
-                    "armor": p.armor or "",
+                    "knight2_weapon": p2.weapon or "",
+                    "knight2_armor": p2.armor or "",
+                    "discipline": p1.discipline,
+                    "weapon": p1.weapon or "",
+                    "armor": p1.armor or "",
                     "winner": w.username,
                 }
             )

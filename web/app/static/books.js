@@ -1,5 +1,10 @@
 let allRealmMembers = [];
 
+function formatGearLabel(weapon, armor) {
+    const clean = [weapon, armor].filter(v => v && v !== "None equipped");
+    return clean.length ? clean.join(" • ") : "None equipped";
+}
+
 async function loadRealmRoster() {
     let dbMembers = [];
     let noticeText = "";
@@ -213,9 +218,36 @@ async function loadRecentDuels() {
     const box = document.getElementById("knights-duels-list");
     if (!box) return;
     const duels = await apiFetch("/duels");
-    box.innerHTML = duels.length
-        ? duels.map(d => `<p>${d.challenger} vs ${d.opponent} (${d.discipline}${d.weapon ? `, ${d.weapon}, ${d.armor}` : ""}) — Winner: <b>${d.winner}</b></p>`).join("")
-        : "<p class='muted'>No duels yet.</p>";
+    if (!duels.length) {
+        box.innerHTML = "<p class='muted'>No duels yet.</p>";
+        return;
+    }
+
+    box.style.display = "flex";
+    box.style.flexDirection = "column";
+    box.style.gap = "0.6rem";
+
+    box.innerHTML = duels.map(d => {
+        const cGear = formatGearLabel(d.challenger_weapon ?? d.weapon, d.challenger_armor ?? d.armor);
+        const oGear = formatGearLabel(d.opponent_weapon, d.opponent_armor);
+        return `
+            <div style="background: rgba(255, 255, 255, 0.025); border: 1px solid rgba(212, 175, 55, 0.25); border-radius: 8px; padding: 0.7rem 0.9rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.4rem;">
+                    <div>
+                        <strong>${d.challenger}</strong> vs <strong>${d.opponent}</strong>
+                        <span class="muted" style="font-size: 0.85rem;">(${d.discipline})</span>
+                    </div>
+                    <span style="font-size: 0.78rem; color: #d4af37; background: rgba(212, 175, 55, 0.12); border: 1px solid rgba(212, 175, 55, 0.35); padding: 0.15rem 0.5rem; border-radius: 4px;">
+                        Winner: <b>${d.winner}</b>
+                    </span>
+                </div>
+                <div style="font-size: 0.84rem; color: var(--text-muted); display: flex; flex-direction: column; gap: 0.15rem;">
+                    <div><strong style="color: var(--text-main);">${d.challenger}:</strong> ${cGear}</div>
+                    <div><strong style="color: var(--text-main);">${d.opponent}:</strong> ${oGear}</div>
+                </div>
+            </div>
+        `;
+    }).join("");
 }
 
 async function challengeKnight(id) {

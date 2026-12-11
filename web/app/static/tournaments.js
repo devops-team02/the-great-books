@@ -1,3 +1,29 @@
+function formatGearLabel(weapon, armor) {
+    const clean = [weapon, armor].filter(v => v && v !== "None equipped");
+    return clean.length ? clean.join(" • ") : "None equipped";
+}
+
+function renderTournamentMatchCard(label, k1, gear1, k2, gear2, discipline, winner) {
+    return `
+        <div style="background: rgba(255, 255, 255, 0.025); border: 1px solid rgba(212, 175, 55, 0.25); border-radius: 8px; padding: 0.7rem 0.9rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.4rem;">
+                <div>
+                    <span class="muted" style="font-size: 0.8rem; margin-right: 0.4rem;">${label}</span>
+                    <strong>${k1}</strong> vs <strong>${k2}</strong>
+                    <span class="muted" style="font-size: 0.85rem;">(${discipline})</span>
+                </div>
+                <span style="font-size: 0.78rem; color: #d4af37; background: rgba(212, 175, 55, 0.12); border: 1px solid rgba(212, 175, 55, 0.35); padding: 0.15rem 0.5rem; border-radius: 4px;">
+                    Winner: <b>${winner}</b>
+                </span>
+            </div>
+            <div style="font-size: 0.84rem; color: var(--text-muted); display: flex; flex-direction: column; gap: 0.15rem;">
+                <div><strong style="color: var(--text-main);">${k1}:</strong> ${gear1}</div>
+                <div><strong style="color: var(--text-main);">${k2}:</strong> ${gear2}</div>
+            </div>
+        </div>
+    `;
+}
+
 function openCreateTournamentModal() {
     const modal = document.getElementById("create-tournament-modal");
     if (modal) modal.classList.remove("hidden");
@@ -218,13 +244,15 @@ async function loadTournamentDetail() {
         const duelsList = document.getElementById("tournament-duels-list");
         if (isFinished) {
             const champion = t.duels[t.duels.length - 1].winner;
+            const cardsHtml = t.duels.map((d, idx) => {
+                const cGear = formatGearLabel(d.challenger_weapon ?? d.weapon, d.challenger_armor ?? d.armor);
+                const oGear = formatGearLabel(d.opponent_weapon, d.opponent_armor);
+                return renderTournamentMatchCard("Match " + (idx + 1), d.challenger, cGear, d.opponent, oGear, d.discipline, d.winner);
+            }).join("");
+
             duelsList.innerHTML =
                 '<p style="margin-bottom: 0.75rem; color: var(--gold);"><b>Champion: ' + champion + '</b></p>' +
-                t.duels.map((d, idx) => {
-                    const gearParts = [d.weapon, d.armor].filter(Boolean);
-                    const gear = gearParts.length ? ", " + gearParts.join(", ") : "";
-                    return '<p>Match ' + (idx + 1) + ': ' + d.challenger + ' vs ' + d.opponent + ' (' + d.discipline + gear + ') — Winner: <b>' + d.winner + '</b></p>';
-                }).join("");
+                '<div style="display: flex; flex-direction: column; gap: 0.6rem;">' + cardsHtml + '</div>';
         } else {
             duelsList.innerHTML = '<p class="muted">Tournament has not started yet.</p>';
         }
@@ -260,18 +288,18 @@ async function runTournamentRounds(tournamentId) {
         const res = await apiFetch("/tournaments/" + tournamentId + "/run", { method: "POST" });
         const listHtml = res.matches.map(m => {
             if (m.bye) {
-                return '<p>• <b>' + m.bye + '</b> passes to the next round automatically (bye)</p>';
+                return '<div style="background: rgba(255, 255, 255, 0.02); border: 1px dashed rgba(212, 175, 55, 0.3); border-radius: 8px; padding: 0.55rem 0.9rem; font-size: 0.88rem;"><b>' + m.bye + '</b> passes to the next round automatically (bye)</div>';
             }
-            const gearParts = [m.weapon, m.armor].filter(Boolean);
-            const gear = gearParts.length ? ", " + gearParts.join(", ") : "";
-            return '<p>Match ' + m.match + ': ' + m.knight1 + ' vs ' + m.knight2 + ' (' + m.discipline + gear + ') — Winner: <b>' + m.winner + '</b></p>';
+            const k1Gear = formatGearLabel(m.knight1_weapon ?? m.weapon, m.knight1_armor ?? m.armor);
+            const k2Gear = formatGearLabel(m.knight2_weapon, m.knight2_armor);
+            return renderTournamentMatchCard("Match " + m.match, m.knight1, k1Gear, m.knight2, k2Gear, m.discipline, m.winner);
         }).join("");
 
         showAlert("Tournament winner: " + res.winner + "!");
         document.getElementById("duel-controls").innerHTML = "";
         document.getElementById("tournament-duels-list").innerHTML =
             '<p style="margin-bottom: 0.75rem; color: var(--gold); font-size: 1.1rem;"><b>Champion: ' + res.winner + '</b></p>' +
-            listHtml;
+            '<div style="display: flex; flex-direction: column; gap: 0.6rem;">' + listHtml + '</div>';
     } catch (err) {
         showAlert(err.message, true);
     }
