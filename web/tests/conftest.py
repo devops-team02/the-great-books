@@ -6,10 +6,10 @@ os.environ["SECRET_KEY"] = "test-secret-key"
 os.environ["IP_SECRET"] = "test-ip-secret"
 
 from datetime import datetime, timedelta
-import pytest
-from werkzeug.security import generate_password_hash
 
+import pytest
 from app.extensions import db as _db
+from werkzeug.security import generate_password_hash
 
 _orig_init_app = _db.init_app
 

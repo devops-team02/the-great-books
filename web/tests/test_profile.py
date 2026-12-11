@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta
+
 from app.models import House, Session
 
 
@@ -27,7 +28,7 @@ def test_get_me_returns_profile(auth_client):
 
 
 def test_update_me_username_password_and_house_restrictions(auth_client, db):
-    authed, knight = auth_client
+    authed, _knight = auth_client
 
     forbidden = authed.put("/api/me", json={"house_id": 1})
     assert forbidden.status_code == 403

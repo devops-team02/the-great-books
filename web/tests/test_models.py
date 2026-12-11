@@ -1,7 +1,6 @@
 from datetime import datetime, timedelta
-import pytest
-from sqlalchemy.exc import IntegrityError
 
+import pytest
 from app.models import (
     Approval,
     Duel,
@@ -9,14 +8,13 @@ from app.models import (
     KnightEquipment,
     Notification,
     Participant,
-    Requests,
-    Role,
     Session,
     ShopItem,
     Stat,
     Tournament,
     User,
 )
+from sqlalchemy.exc import IntegrityError
 
 
 def test_user_and_stat_defaults(db, make_user):
@@ -64,7 +62,7 @@ def test_house_and_approval_relationships(db, make_user):
 def test_tournament_participant_unique_constraint(db, make_user):
     lord = make_user(username="robert01", role_id=2, with_stats=False)
     knight = make_user(username="barristan", role_id=1)
-    now = datetime.utcnow()
+    now = datetime.now()
 
     tourney = Tournament(
         lord_id=lord.id,
@@ -134,7 +132,7 @@ def test_notification_and_duel_and_session(db, make_user):
     sess = Session(
         id="tok_abc",
         user_id=u1.id,
-        expires_at=datetime.utcnow() + timedelta(hours=1),
+        expires_at=datetime.now() + timedelta(hours=1),
     )
     db.session.add_all([duel, notif, sess])
     db.session.commit()
