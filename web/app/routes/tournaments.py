@@ -3,12 +3,31 @@ from datetime import datetime
 from flask import Blueprint, jsonify, request
 
 from ..extensions import db
-from ..models import Duel, Participant, Tournament
+from ..models import Duel, KnightEquipment, Participant, ShopItem, Tournament
 from .utils import login_required
 
 tournaments_bp = Blueprint(
     "tournaments", __name__, url_prefix="/api/tournaments"
 )
+
+
+def _get_equipped_gear(user_id):
+    equipped_rows = KnightEquipment.query.filter_by(
+        user_id=user_id, is_equipped=True
+    ).all()
+    weapon_name = None
+    armor_name = None
+    for row in equipped_rows:
+        shop_item = row.shop_item
+        if not shop_item and str(row.item_key).isdigit():
+            shop_item = ShopItem.query.get(int(row.item_key))
+        if not shop_item:
+            continue
+        if row.category == "weapon":
+            weapon_name = shop_item.name
+        elif row.category == "armor":
+            armor_name = shop_item.name
+    return weapon_name, armor_name
 
 
 @tournaments_bp.route("", methods=["GET"])
@@ -214,17 +233,11 @@ def join_tournament(current_user, tournament_id):
 
     data = request.get_json() or {}
     discipline = data.get("discipline", "").strip().lower()
-    weapon = data.get("weapon", "").strip()
-    armor = data.get("armor", "").strip()
 
-    if (
-        discipline not in ("joust", "melee", "archery")
-        or not weapon
-        or not armor
-    ):
-        return jsonify(
-            {"error": "Discipline, weapon and armor are required"}
-        ), 400
+    if discipline not in ("joust", "melee", "archery"):
+        return jsonify({"error": "Discipline is required"}), 400
+
+    weapon, armor = _get_equipped_gear(current_user.id)
 
     participant = Participant(
         tournament_id=t.id,

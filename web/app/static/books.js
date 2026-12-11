@@ -108,8 +108,9 @@ function renderCharacterCard(person, bookRole) {
     const isKnightViewer = currentUser && currentUser.role.toLowerCase() === "knight";
     const alreadyUsedToday = activeTargetId !== null;
 
-    const weapon = currentUser.inventory.find(item => item.category === "weapon");
-    const armor = currentUser.inventory.find(item => item.category === "armor");
+    const inventory = (currentUser && currentUser.inventory) ? currentUser.inventory : [];
+    const weapon = inventory.find(item => item.category === "weapon");
+    const armor = inventory.find(item => item.category === "armor");
 
     let statsSectionHtml = "";
     if (bookRole !== "noble") {

@@ -13,6 +13,7 @@ from ..models import (
     KnightEquipment,
     Requests,
     Role,
+    ShopItem,
     Stat,
     User,
 )
@@ -77,11 +78,17 @@ def get_me(current_user):
     ).all()
     inventory = []
     for item in equipment:
+        shop_item = item.shop_item
+        if not shop_item and str(item.item_key).isdigit():
+            shop_item = ShopItem.query.get(int(item.item_key))
+        if not shop_item:
+            continue
         inventory.append({
-            "item_key": item.shop_item.item_key,
-            "name": item.shop_item.name,
-            "category": item.shop_item.category,
-            "description": item.shop_item.description,
+            "item_key": shop_item.item_key,
+            "name": shop_item.name,
+            "category": shop_item.category,
+            "description": shop_item.description,
+            "is_equipped": True,
         })
 
     return jsonify(
