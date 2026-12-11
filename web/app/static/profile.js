@@ -78,9 +78,14 @@ async function loadProfile() {
             if (barEnd) barEnd.style.width = Math.min(100, end * 5) + "%";
         }
 
-        const spySection = document.querySelector(".spy-section");
-        if (spySection) {
-            spySection.classList.toggle("hidden", !isKnight);
+        const duelsSection = document.getElementById("duels-section");
+        if (duelsSection) {
+            duelsSection.classList.toggle("hidden", !isKnight);
+        }
+
+        const gossipSection = document.getElementById("gossip-section");
+        if (gossipSection) {
+            gossipSection.classList.toggle("hidden", !isKnight);
         }
 
         const pill = document.getElementById("gossip-status-pill");
