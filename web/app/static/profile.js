@@ -34,14 +34,26 @@ async function loadProfile() {
         profUsername.textContent = me.username;
         const profRole = document.getElementById("prof-role");
         if (profRole) profRole.textContent = me.is_white_knight ? "White Knight (Kingsguard)" : me.role;
+
+        const roleLower = (me.role || "").toLowerCase();
+        const isKnight = roleLower === "knight";
+        const isNoble = roleLower === "noble";
+        const isCommonfolk = roleLower === "commonfolk";
+
         const profHouse = document.getElementById("prof-house");
         if (profHouse) {
-            profHouse.textContent = me.is_white_knight
-                ? "Kingsguard (Sworn to no Great House)"
-                : (houseName ? "House " + houseName : "Free Rider / Commonfolk");
+            if (me.is_white_knight) {
+                profHouse.textContent = "Kingsguard (Sworn to no Great House)";
+            } else if (houseName) {
+                profHouse.textContent = "House " + houseName;
+            } else if (isNoble) {
+                profHouse.textContent = "Unaligned Noble";
+            } else if (isKnight) {
+                profHouse.textContent = "Free Rider";
+            } else {
+                profHouse.textContent = "Commonfolk";
+            }
         }
-        const isKnight = (me.role || "").toLowerCase() === "knight";
-        const isCommonfolk = (me.role || "").toLowerCase() === "commonfolk";
 
         const profMotto = document.getElementById("prof-motto");
         if (profMotto) {
@@ -272,7 +284,7 @@ function openEditProfileModal() {
     }
 
     if (houseSelect) {
-        houseSelect.innerHTML = '<option value="">None (Free Rider / Commonfolk)</option>';
+        houseSelect.innerHTML = '<option value="">None (Unaligned Noble)</option>';
         Object.values(housesMap).forEach(h => {
             const opt = document.createElement("option");
             opt.value = h.id;
