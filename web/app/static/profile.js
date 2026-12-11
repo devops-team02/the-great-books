@@ -3,8 +3,41 @@ let editRemoveExistingPhoto = false;
 const DEFAULT_IMG = "/static/assets/image.png";
 
 function formatGearLabel(weapon, armor) {
-    const parts = [weapon, armor].filter(Boolean);
-    return parts.length ? parts.join(", ") : "None equipped";
+    const clean = [weapon, armor].filter(v => v && v !== "None equipped");
+    return clean.length ? clean.join(" • ") : "None equipped";
+}
+
+function renderMatchCard(d, showTournament) {
+    const isWin = d.result === "Win";
+    const badgeBg = isWin ? "rgba(46, 204, 113, 0.16)" : "rgba(231, 76, 60, 0.16)";
+    const badgeColor = isWin ? "#2ecc71" : "#ff7675";
+    const borderColor = isWin ? "rgba(46, 204, 113, 0.35)" : "rgba(231, 76, 60, 0.35)";
+
+    const myGear = formatGearLabel(d.my_weapon ?? d.weapon, d.my_armor ?? d.armor);
+    const oppGear = formatGearLabel(d.opponent_weapon, d.opponent_armor);
+
+    const tourneyBadge = showTournament && d.tournament_name
+        ? `<span style="font-size: 0.78rem; color: #d4af37; background: rgba(212, 175, 55, 0.12); border: 1px solid rgba(212, 175, 55, 0.35); padding: 0.15rem 0.5rem; border-radius: 999px;">${d.tournament_name}</span>`
+        : "";
+
+    return `
+        <div style="background: rgba(255, 255, 255, 0.025); border: 1px solid ${borderColor}; border-radius: 8px; padding: 0.75rem 0.9rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.45rem;">
+                <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                    <span style="background: ${badgeBg}; color: ${badgeColor}; font-weight: 700; font-size: 0.78rem; padding: 0.15rem 0.55rem; border-radius: 4px; text-transform: uppercase;">
+                        ${d.result}
+                    </span>
+                    <span>vs <strong>${d.opponent}</strong></span>
+                    <span class="muted" style="font-size: 0.85rem;">(${d.discipline})</span>
+                </div>
+                ${tourneyBadge}
+            </div>
+            <div style="font-size: 0.84rem; color: var(--text-muted); display: flex; flex-direction: column; gap: 0.2rem;">
+                <div><strong style="color: var(--text-main);">You:</strong> ${myGear}</div>
+                <div><strong style="color: var(--text-main);">${d.opponent}:</strong> ${oppGear}</div>
+            </div>
+        </div>
+    `;
 }
 
 async function loadProfile() {
@@ -100,6 +133,11 @@ async function loadProfile() {
             duelsSection.classList.toggle("hidden", !isKnight);
         }
 
+        const tournHistorySection = document.getElementById("tournaments-history-section");
+        if (tournHistorySection) {
+            tournHistorySection.classList.toggle("hidden", !isKnight);
+        }
+
         const gossipSection = document.getElementById("gossip-section");
         if (gossipSection) {
             gossipSection.classList.toggle("hidden", !isKnight);
@@ -136,16 +174,32 @@ async function loadProfile() {
             }
         }
 
-        document.getElementById("prof-record").textContent = (me.victories || 0) + "W / " + (me.defeats || 0) + "L";
+        const allDuels = me.duels || [];
+        const regularDuels = allDuels.filter(d => !d.tournament_id);
+        const tournamentDuels = allDuels.filter(d => d.tournament_id);
+
+        const regWins = regularDuels.filter(d => d.result === "Win").length;
+        const regLosses = regularDuels.filter(d => d.result !== "Win").length;
+        document.getElementById("prof-record").textContent = `${regWins}W / ${regLosses}L`;
+
+        const tournWins = tournamentDuels.filter(d => d.result === "Win").length;
+        const tournLosses = tournamentDuels.filter(d => d.result !== "Win").length;
+        const tournRecordEl = document.getElementById("prof-tourn-record");
+        if (tournRecordEl) {
+            tournRecordEl.textContent = `${tournWins}W / ${tournLosses}L`;
+        }
 
         const duelsBox = document.getElementById("prof-duels");
-        duelsBox.innerHTML = me.duels.length
-            ? me.duels.map(d => {
-                const myGear = formatGearLabel(d.my_weapon ?? d.weapon, d.my_armor ?? d.armor);
-                const oppGear = formatGearLabel(d.opponent_weapon, d.opponent_armor);
-                return `<p><b>${d.result}</b> vs ${d.opponent} (${d.discipline}) — Your gear: ${myGear} | Opponent gear: ${oppGear}</p>`;
-            }).join("")
-            : "<p class='muted'>No duels yet.</p>";
+        duelsBox.innerHTML = regularDuels.length
+            ? regularDuels.slice().reverse().map(d => renderMatchCard(d, false)).join("")
+            : "<p class='muted'>No 1v1 duels yet.</p>";
+
+        const tournDuelsBox = document.getElementById("prof-tournament-duels");
+        if (tournDuelsBox) {
+            tournDuelsBox.innerHTML = tournamentDuels.length
+                ? tournamentDuels.slice().reverse().map(d => renderMatchCard(d, true)).join("")
+                : "<p class='muted'>No tournament matches yet.</p>";
+        }
     } catch (err) {
         showAlert(err.message, true);
     }
