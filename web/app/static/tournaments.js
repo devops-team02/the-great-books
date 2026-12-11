@@ -1,3 +1,8 @@
+function formatGearLabel(weapon, armor) {
+    const parts = [weapon, armor].filter(Boolean);
+    return parts.length ? parts.join(", ") : "None equipped";
+}
+
 function openCreateTournamentModal() {
     const modal = document.getElementById("create-tournament-modal");
     if (modal) modal.classList.remove("hidden");
@@ -221,9 +226,9 @@ async function loadTournamentDetail() {
             duelsList.innerHTML =
                 '<p style="margin-bottom: 0.75rem; color: var(--gold);"><b>Champion: ' + champion + '</b></p>' +
                 t.duels.map((d, idx) => {
-                    const gearParts = [d.weapon, d.armor].filter(Boolean);
-                    const gear = gearParts.length ? ", " + gearParts.join(", ") : "";
-                    return '<p>Match ' + (idx + 1) + ': ' + d.challenger + ' vs ' + d.opponent + ' (' + d.discipline + gear + ') — Winner: <b>' + d.winner + '</b></p>';
+                    const cGear = formatGearLabel(d.challenger_weapon ?? d.weapon, d.challenger_armor ?? d.armor);
+                    const oGear = formatGearLabel(d.opponent_weapon, d.opponent_armor);
+                    return '<p>Match ' + (idx + 1) + ': ' + d.challenger + ' (' + cGear + ') vs ' + d.opponent + ' (' + oGear + ') [' + d.discipline + '] — Winner: <b>' + d.winner + '</b></p>';
                 }).join("");
         } else {
             duelsList.innerHTML = '<p class="muted">Tournament has not started yet.</p>';
@@ -262,9 +267,9 @@ async function runTournamentRounds(tournamentId) {
             if (m.bye) {
                 return '<p>• <b>' + m.bye + '</b> passes to the next round automatically (bye)</p>';
             }
-            const gearParts = [m.weapon, m.armor].filter(Boolean);
-            const gear = gearParts.length ? ", " + gearParts.join(", ") : "";
-            return '<p>Match ' + m.match + ': ' + m.knight1 + ' vs ' + m.knight2 + ' (' + m.discipline + gear + ') — Winner: <b>' + m.winner + '</b></p>';
+            const k1Gear = formatGearLabel(m.knight1_weapon ?? m.weapon, m.knight1_armor ?? m.armor);
+            const k2Gear = formatGearLabel(m.knight2_weapon, m.knight2_armor);
+            return '<p>Match ' + m.match + ': ' + m.knight1 + ' (' + k1Gear + ') vs ' + m.knight2 + ' (' + k2Gear + ') [' + m.discipline + '] — Winner: <b>' + m.winner + '</b></p>';
         }).join("");
 
         showAlert("Tournament winner: " + res.winner + "!");

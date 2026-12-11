@@ -2,6 +2,11 @@ let editSelectedPhotoFile = null;
 let editRemoveExistingPhoto = false;
 const DEFAULT_IMG = "/static/assets/image.png";
 
+function formatGearLabel(weapon, armor) {
+    const parts = [weapon, armor].filter(Boolean);
+    return parts.length ? parts.join(", ") : "None equipped";
+}
+
 async function loadProfile() {
     const profUsername = document.getElementById("prof-username");
     if (!profUsername) return;
@@ -135,7 +140,11 @@ async function loadProfile() {
 
         const duelsBox = document.getElementById("prof-duels");
         duelsBox.innerHTML = me.duels.length
-            ? me.duels.map(d => `<p><b>${d.result}</b> vs ${d.opponent} (${d.discipline}${d.weapon ? `, ${d.weapon}, ${d.armor}` : ""})</p>`).join("")
+            ? me.duels.map(d => {
+                const myGear = formatGearLabel(d.my_weapon ?? d.weapon, d.my_armor ?? d.armor);
+                const oppGear = formatGearLabel(d.opponent_weapon, d.opponent_armor);
+                return `<p><b>${d.result}</b> vs ${d.opponent} (${d.discipline}) — Your gear: ${myGear} | Opponent gear: ${oppGear}</p>`;
+            }).join("")
             : "<p class='muted'>No duels yet.</p>";
     } catch (err) {
         showAlert(err.message, true);

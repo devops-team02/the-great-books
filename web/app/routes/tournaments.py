@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
 from flask import Blueprint, jsonify, request
 
@@ -9,6 +9,10 @@ from .utils import login_required
 tournaments_bp = Blueprint(
     "tournaments", __name__, url_prefix="/api/tournaments"
 )
+
+
+def _utc_now():
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 def _get_equipped_gear(user_id):
@@ -33,7 +37,7 @@ def _get_equipped_gear(user_id):
 @tournaments_bp.route("", methods=["GET"])
 @login_required
 def get_tournaments(current_user):
-    now = datetime.now()
+    now = _utc_now()
     tournaments = Tournament.query.order_by(Tournament.start_date.desc()).all()
     result = []
     for t in tournaments:
@@ -105,7 +109,7 @@ def create_tournament(current_user):
     except ValueError:
         return jsonify({"error": "Invalid date format"}), 400
 
-    now = datetime.now()
+    now = _utc_now()
     if start_date >= end_date:
         return jsonify({"error": "Start date must be before end date"}), 400
 
@@ -143,12 +147,14 @@ def get_tournament_detail(current_user, tournament_id):
     if not t:
         return jsonify({"error": "Tournament not found"}), 404
 
-    now = datetime.now()
+    now = _utc_now()
     participants_list = []
+    participants_by_user = {}
     for p in t.participants:
         knight = p.knight
         if not knight:
             continue
+        participants_by_user[knight.id] = p
         participants_list.append(
             {
                 "id": knight.id,
@@ -166,17 +172,24 @@ def get_tournament_detail(current_user, tournament_id):
     is_joined = any(p.knight_id == current_user.id for p in t.participants)
 
     duels = Duel.query.filter_by(tournament_id=t.id).all()
-    duels_list = [
-        {
-            "challenger": d.challenger.username,
-            "opponent": d.opponent.username,
-            "winner": d.winner.username,
-            "discipline": d.discipline,
-            "weapon": d.weapon or "",
-            "armor": d.armor or "",
-        }
-        for d in duels
-    ]
+    duels_list = []
+    for d in duels:
+        p1 = participants_by_user.get(d.challenger_id)
+        p2 = participants_by_user.get(d.opponent_id)
+        duels_list.append(
+            {
+                "challenger": d.challenger.username,
+                "challenger_weapon": (p1.weapon if p1 else d.weapon) or "",
+                "challenger_armor": (p1.armor if p1 else d.armor) or "",
+                "opponent": d.opponent.username,
+                "opponent_weapon": (p2.weapon if p2 else "") or "",
+                "opponent_armor": (p2.armor if p2 else "") or "",
+                "winner": d.winner.username,
+                "discipline": d.discipline,
+                "weapon": d.weapon or "",
+                "armor": d.armor or "",
+            }
+        )
 
     return jsonify(
         {
@@ -214,7 +227,7 @@ def join_tournament(current_user, tournament_id):
     if not t:
         return jsonify({"error": "Tournament not found"}), 404
 
-    now = datetime.now()
+    now = _utc_now()
     if now >= t.start_date:
         return jsonify(
             {"error": "Registration for this tournament is closed"}

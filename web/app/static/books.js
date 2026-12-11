@@ -1,5 +1,10 @@
 let allRealmMembers = [];
 
+function formatGearLabel(weapon, armor) {
+    const parts = [weapon, armor].filter(Boolean);
+    return parts.length ? parts.join(", ") : "None equipped";
+}
+
 async function loadRealmRoster() {
     let dbMembers = [];
     let noticeText = "";
@@ -214,7 +219,11 @@ async function loadRecentDuels() {
     if (!box) return;
     const duels = await apiFetch("/duels");
     box.innerHTML = duels.length
-        ? duels.map(d => `<p>${d.challenger} vs ${d.opponent} (${d.discipline}${d.weapon ? `, ${d.weapon}, ${d.armor}` : ""}) — Winner: <b>${d.winner}</b></p>`).join("")
+        ? duels.map(d => {
+            const cGear = formatGearLabel(d.challenger_weapon ?? d.weapon, d.challenger_armor ?? d.armor);
+            const oGear = formatGearLabel(d.opponent_weapon, d.opponent_armor);
+            return `<p>${d.challenger} (${cGear}) vs ${d.opponent} (${oGear}) [${d.discipline}] — Winner: <b>${d.winner}</b></p>`;
+        }).join("")
         : "<p class='muted'>No duels yet.</p>";
 }
 

@@ -11,6 +11,7 @@ from ..models import (
     Duel,
     House,
     KnightEquipment,
+    Participant,
     Requests,
     Role,
     ShopItem,
@@ -20,6 +21,25 @@ from ..models import (
 from .utils import check_expired_requests, login_required, save_uploaded_photo
 
 profile_bp = Blueprint("profile", __name__, url_prefix="/api")
+
+
+def _get_equipped_gear(user_id):
+    rows = KnightEquipment.query.filter_by(
+        user_id=user_id, is_equipped=True
+    ).all()
+    weapon = ""
+    armor = ""
+    for row in rows:
+        shop_item = row.shop_item
+        if not shop_item and str(row.item_key).isdigit():
+            shop_item = ShopItem.query.get(int(row.item_key))
+        if not shop_item:
+            continue
+        if row.category == "weapon":
+            weapon = shop_item.name
+        elif row.category == "armor":
+            armor = shop_item.name
+    return weapon, armor
 
 
 @profile_bp.route("/health", methods=["GET"])
@@ -51,15 +71,39 @@ def get_me(current_user):
     ).all()
     duel_history = []
     for d in duels:
-        other = (
-            d.opponent if d.challenger_id == current_user.id else d.challenger
-        )
+        is_challenger = d.challenger_id == current_user.id
+        other = d.opponent if is_challenger else d.challenger
+        if d.tournament_id:
+            my_p = Participant.query.filter_by(
+                tournament_id=d.tournament_id, knight_id=current_user.id
+            ).first()
+            other_p = Participant.query.filter_by(
+                tournament_id=d.tournament_id, knight_id=other.id
+            ).first()
+            my_weapon = (my_p.weapon if my_p else d.weapon) or ""
+            my_armor = (my_p.armor if my_p else d.armor) or ""
+            opp_weapon = (other_p.weapon if other_p else "") or ""
+            opp_armor = (other_p.armor if other_p else "") or ""
+        else:
+            if is_challenger:
+                my_weapon = d.weapon or ""
+                my_armor = d.armor or ""
+                opp_weapon, opp_armor = _get_equipped_gear(other.id)
+            else:
+                my_weapon, my_armor = _get_equipped_gear(current_user.id)
+                opp_weapon = d.weapon or ""
+                opp_armor = d.armor or ""
+
         duel_history.append(
             {
                 "opponent": other.username,
                 "discipline": d.discipline,
-                "weapon": d.weapon or "",
-                "armor": d.armor or "",
+                "my_weapon": my_weapon,
+                "my_armor": my_armor,
+                "opponent_weapon": opp_weapon,
+                "opponent_armor": opp_armor,
+                "weapon": my_weapon,
+                "armor": my_armor,
                 "result": "Win" if d.winner_id == current_user.id else "Loss",
             }
         )
