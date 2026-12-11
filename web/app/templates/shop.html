@@ -10,29 +10,33 @@
             <p class="subtitle">Acquire masterwork weapons and armor, and temper your steel before the tourney.</p>
         </div>
         <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
-            <span id="shop-role-badge" class="role-badge">Loading...</span>
-            <span id="shop-gold-badge" class="role-badge" style="background: rgba(201, 162, 39, 0.24); font-size: 0.92rem;">
+            <span id="shop-gold-badge" class="role-badge"
+                style="background: rgba(201, 162, 39, 0.24); font-size: 0.92rem;">
                 🪙 <strong id="shop-gold-amount">0</strong> Gold
             </span>
         </div>
     </div>
 
     <div id="shop-non-knight-banner" class="notice-banner hidden">
-        You are viewing the Armory in read-only mode. Only sworn <strong>Knights</strong> may purchase, upgrade, or equip arms and armor.
+        You are viewing the Armory in read-only mode. Only sworn <strong>Knights</strong> may purchase, upgrade, or
+        equip arms and armor.
     </div>
 
     <div class="notice-banner">
-        <strong>Forge Rules:</strong> Each weapon or armor piece can be upgraded up to <strong>Tier III</strong>. Equipping gear grants permanent combat attribute bonuses (up to the realm cap of 20).
+        <strong>Forge Rules:</strong> Each weapon or armor piece can be upgraded up to <strong>Tier III</strong>.
+        Equipping gear grants permanent combat attribute bonuses (up to the realm cap of 20).
     </div>
 
     <div class="toolbar" style="justify-content: space-between; align-items: center;">
-        <div class="auth-tabs" style="border: 1px solid var(--border); border-radius: 6px; overflow: hidden; min-width: 300px;">
+        <div class="auth-tabs"
+            style="border: 1px solid var(--border); border-radius: 6px; overflow: hidden; min-width: 300px;">
             <button type="button" class="tab-btn active" id="tab-all" onclick="setShopFilter('all')">All Gear</button>
             <button type="button" class="tab-btn" id="tab-weapon" onclick="setShopFilter('weapon')">Weapons</button>
             <button type="button" class="tab-btn" id="tab-armor" onclick="setShopFilter('armor')">Armor</button>
         </div>
         <div id="shop-equipped-summary" class="muted" style="font-size: 0.9rem;">
-            Equipped: <strong style="color: var(--gold);" id="equipped-weapon-name">None</strong> • <strong style="color: var(--gold);" id="equipped-armor-name">None</strong>
+            Equipped: <strong style="color: var(--gold);" id="equipped-weapon-name">None</strong> • <strong
+                style="color: var(--gold);" id="equipped-armor-name">None</strong>
         </div>
     </div>
 
