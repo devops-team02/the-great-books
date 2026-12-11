@@ -161,8 +161,6 @@ async function loadTournamentDetail() {
                     '<option value="melee">Melee</option>' +
                     '<option value="archery">Archery</option>' +
                     '</select>' +
-                    '<input type="text" id="join-weapon" class="search-input" placeholder="Weapon" required>' +
-                    '<input type="text" id="join-armor" class="search-input" placeholder="Armor" required>' +
                     '<button type="submit" id="btn-join-tournament" class="btn-primary" style="margin-top:0;">Join Tournament</button>' +
                     '</form>';
             } else if (t.is_started) {
@@ -201,8 +199,8 @@ async function loadTournamentDetail() {
                 '<div class="card-house">' + pHouseLabel + '</div>' +
                 '<div class="card-name">' + p.username + '</div>' +
                 '<div>Discipline: <b>' + (p.discipline || '') + '</b></div>' +
-                '<div>Weapon: <b>' + (p.weapon || '') + '</b></div>' +
-                '<div>Armor: <b>' + (p.armor || '') + '</b></div>' +
+                '<div>Weapon: <b>' + (p.weapon || 'None equipped') + '</b></div>' +
+                '<div>Armor: <b>' + (p.armor || 'None equipped') + '</b></div>' +
                 '<div class="muted" style="font-size: 0.8rem;">Joined: ' + formatLocalDate(p.joined_at) + '</div>' +
                 '</div>' +
                 '</div>'
@@ -223,7 +221,8 @@ async function loadTournamentDetail() {
             duelsList.innerHTML =
                 '<p style="margin-bottom: 0.75rem; color: var(--gold);"><b>Champion: ' + champion + '</b></p>' +
                 t.duels.map((d, idx) => {
-                    const gear = d.weapon ? ", " + d.weapon + ", " + d.armor : "";
+                    const gearParts = [d.weapon, d.armor].filter(Boolean);
+                    const gear = gearParts.length ? ", " + gearParts.join(", ") : "";
                     return '<p>Match ' + (idx + 1) + ': ' + d.challenger + ' vs ' + d.opponent + ' (' + d.discipline + gear + ') — Winner: <b>' + d.winner + '</b></p>';
                 }).join("");
         } else {
@@ -242,13 +241,11 @@ async function joinTournament(e, tournamentId) {
     if (btn) btn.disabled = true;
 
     const discipline = document.getElementById("join-discipline").value;
-    const weapon = document.getElementById("join-weapon").value;
-    const armor = document.getElementById("join-armor").value;
 
     try {
         const res = await apiFetch("/tournaments/" + tournamentId + "/join", {
             method: "POST",
-            body: JSON.stringify({ discipline, weapon, armor })
+            body: JSON.stringify({ discipline })
         });
         showAlert(res.message || "You have entered the tournament!");
         await loadTournamentDetail();
@@ -265,7 +262,8 @@ async function runTournamentRounds(tournamentId) {
             if (m.bye) {
                 return '<p>• <b>' + m.bye + '</b> passes to the next round automatically (bye)</p>';
             }
-            const gear = m.weapon ? ", " + m.weapon + ", " + m.armor : "";
+            const gearParts = [m.weapon, m.armor].filter(Boolean);
+            const gear = gearParts.length ? ", " + gearParts.join(", ") : "";
             return '<p>Match ' + m.match + ': ' + m.knight1 + ' vs ' + m.knight2 + ' (' + m.discipline + gear + ') — Winner: <b>' + m.winner + '</b></p>';
         }).join("");
 
