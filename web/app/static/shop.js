@@ -48,6 +48,7 @@ function updateShopHeader() {
     if (banner) {
         banner.classList.toggle("hidden", shopState.is_knight);
     }
+    document.getElementById("shop-equipped-summary")?.classList.toggle("hidden", !shopState.is_knight);
 }
 
 function renderActionButtons(item) {
