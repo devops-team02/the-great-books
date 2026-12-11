@@ -23,6 +23,11 @@ WEIGHTS = {
     "archery": (1.0, 0.5, 1.5),
 }
 
+DUEL_WIN_GOLD = 80
+DUEL_LOSS_GOLD = 20
+TOURNAMENT_WIN_GOLD = 100
+TOURNAMENT_PARTICIPATION_GOLD = 30
+
 
 def _get_equipped_gear(user_id):
     rows = KnightEquipment.query.filter_by(
@@ -52,6 +57,7 @@ def get_stats(k):
             endurance=10,
             victories=0,
             defeats=0,
+            gold=500,
         )
         db.session.add(k.stats)
     return k.stats
@@ -91,35 +97,43 @@ def play_duel(k1, k2, disc, weapon="", armor="", tournament_id=None):
     )
     db.session.add(duel)
     if tournament_id is None:
+        ws.gold = (ws.gold or 0) + DUEL_WIN_GOLD
+        ls.gold = (ls.gold or 0) + DUEL_LOSS_GOLD
         db.session.flush()
-        db.session.add(Notification(
-            receiver_id=k2.id,
-            type="duel_invite",
-            entity_id=duel.id,
-            payload={"challenger": k1.username, "discipline": disc},
-        ))
-        db.session.add(Notification(
-            receiver_id=winner.id,
-            type="duel_result",
-            entity_id=duel.id,
-            payload={
-                "opponent": loser.username,
-                "discipline": disc,
-                "won": True,
-                "reward": "+1 Victory",
-            },
-        ))
-        db.session.add(Notification(
-            receiver_id=loser.id,
-            type="duel_result",
-            entity_id=duel.id,
-            payload={
-                "opponent": winner.username,
-                "discipline": disc,
-                "won": False,
-                "reward": "None",
-            },
-        ))
+        db.session.add(
+            Notification(
+                receiver_id=k2.id,
+                type="duel_invite",
+                entity_id=duel.id,
+                payload={"challenger": k1.username, "discipline": disc},
+            )
+        )
+        db.session.add(
+            Notification(
+                receiver_id=winner.id,
+                type="duel_result",
+                entity_id=duel.id,
+                payload={
+                    "opponent": loser.username,
+                    "discipline": disc,
+                    "won": True,
+                    "reward": f"+{DUEL_WIN_GOLD} Gold",
+                },
+            )
+        )
+        db.session.add(
+            Notification(
+                receiver_id=loser.id,
+                type="duel_result",
+                entity_id=duel.id,
+                payload={
+                    "opponent": winner.username,
+                    "discipline": disc,
+                    "won": False,
+                    "reward": f"+{DUEL_LOSS_GOLD} Gold",
+                },
+            )
+        )
     return winner
 
 
@@ -184,7 +198,15 @@ def create_duel(current_user):
 
     winner = play_duel(current_user, opp, disc, weapon, armor)
     db.session.commit()
-    return jsonify({"message": f"{winner.username} won in {disc}!"}), 201
+    earned = DUEL_WIN_GOLD if winner.id == current_user.id else DUEL_LOSS_GOLD
+    return jsonify(
+        {
+            "message": (
+                f"{winner.username} won in {disc}! You earned +{earned} Gold."
+            ),
+            "gold": get_stats(current_user).gold,
+        }
+    ), 201
 
 
 @duels_bp.route("/tournaments/<int:tournament_id>/run", methods=["POST"])
@@ -248,14 +270,40 @@ def run_tournament(current_user, tournament_id):
             matches.append({"bye": bye.username})
 
         knights = next_round
-    db.session.add(Notification(
-        receiver_id=knights[0].id,
-        type="tournament_result",
-        entity_id=t.id,
-        payload={
-            "tournament": t.tournament_date,
-            "reward": "Tournament Champion (+1 Victory)",
-        },
-    ))
+
+    champion = knights[0]
+    champ_stats = get_stats(champion)
+    champ_stats.gold = (champ_stats.gold or 0) + TOURNAMENT_WIN_GOLD
+    db.session.add(
+        Notification(
+            receiver_id=champion.id,
+            type="tournament_result",
+            entity_id=t.id,
+            payload={
+                "tournament": t.tournament_date,
+                "reward": (
+                    f"+{TOURNAMENT_WIN_GOLD} Gold (Tournament Champion)"
+                ),
+            },
+        )
+    )
+
+    for p in t.participants:
+        if not p.knight or p.knight.id == champion.id:
+            continue
+        p_stats = get_stats(p.knight)
+        p_stats.gold = (p_stats.gold or 0) + TOURNAMENT_PARTICIPATION_GOLD
+        db.session.add(
+            Notification(
+                receiver_id=p.knight.id,
+                type="tournament_result",
+                entity_id=t.id,
+                payload={
+                    "tournament": t.tournament_date,
+                    "reward": f"+{TOURNAMENT_PARTICIPATION_GOLD} Gold",
+                },
+            )
+        )
+
     db.session.commit()
-    return jsonify({"winner": knights[0].username, "matches": matches}), 200
+    return jsonify({"winner": champion.username, "matches": matches}), 200
