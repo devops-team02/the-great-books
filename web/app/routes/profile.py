@@ -78,7 +78,9 @@ def get_me(current_user):
         if d.tournament_id:
             t_obj = Tournament.query.get(d.tournament_id)
             tournament_name = (
-                t_obj.tournament_date if t_obj else f"Tournament #{d.tournament_id}"
+                t_obj.tournament_date
+                if t_obj
+                else f"Tournament #{d.tournament_id}"
             )
             my_p = Participant.query.filter_by(
                 tournament_id=d.tournament_id, knight_id=current_user.id

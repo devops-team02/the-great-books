@@ -60,7 +60,7 @@ def get_stats(k):
 def calc_power(k, disc):
     s = get_stats(k)
     w1, w2, w3 = WEIGHTS[disc]
-    
+
     return (
         (s.strength or 0) * w1
         + (s.defense or 0) * w2
