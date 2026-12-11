@@ -1,6 +1,7 @@
 ---
 nginx_site_name: the-great-books
 nginx_listen_port: 80
+nginx_ssl_port: 443
 nginx_backend_port: 80
 nginx_max_fails: 3
 nginx_fail_timeout: 10s

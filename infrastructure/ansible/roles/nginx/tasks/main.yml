@@ -2,13 +2,20 @@
 - name: Install Nginx and core packages
   ansible.builtin.apt:
     name:
-       - nginx
-       - curl
-       - iptables
-       - iptables-persistent
+      - nginx
+      - curl
+      - iptables
+      - iptables-persistent
+      - certbot
+      - python3-certbot-nginx
     state: present
     update_cache: true
     cache_valid_time: 3600
+
+- name: Check if Let's Encrypt certificate exists
+  ansible.builtin.stat:
+    path: /etc/letsencrypt/live/origin.the-great-books.me/fullchain.pem
+  register: letsencrypt_cert
 
 - name: Generate Nginx configuration
   ansible.builtin.template:
@@ -50,3 +57,41 @@
     jump: ACCEPT
     state: present
   notify: Save firewall rules
+
+- name: Allow https traffic
+  ansible.builtin.iptables:
+    chain: INPUT
+    protocol: tcp
+    destination_port: "{{ nginx_ssl_port }}"
+    jump: ACCEPT
+    state: present
+  notify: Save firewall rules
+
+- name: Obtain SSL certificate via Certbot
+  ansible.builtin.command: >
+    certbot certonly --nginx
+    -d origin.the-great-books.me
+    --non-interactive
+    --agree-tos
+    -m admin@the-great-books.me
+  when: not letsencrypt_cert.stat.exists
+
+- name: Re-check if Let's Encrypt certificate exists
+  ansible.builtin.stat:
+    path: /etc/letsencrypt/live/origin.the-great-books.me/fullchain.pem
+  register: letsencrypt_cert_after
+  when: not letsencrypt_cert.stat.exists
+
+- name: Set final certificate state
+  ansible.builtin.set_fact:
+    letsencrypt_cert: "{{ letsencrypt_cert_after if (letsencrypt_cert_after is not skipped) else letsencrypt_cert }}"
+
+- name: Regenerate Nginx configuration with SSL
+  ansible.builtin.template:
+    src: nginx.conf.j2
+    dest: "/etc/nginx/sites-available/{{ nginx_site_name }}"
+    group: root
+    owner: root
+    mode: '0644'
+  when: letsencrypt_cert.stat.exists
+  notify: Reload Nginx
