@@ -1,4 +1,27 @@
 ---
+
+- name: Create swap file
+  ansible.builtin.command: fallocate -l 2G /swapfile
+  args:
+    creates: /swapfile
+
+- name: Secure swap file permissions
+  ansible.builtin.file:
+    path: /swapfile
+    mode: "0600"
+
+- name: Format swap file
+  ansible.builtin.command: mkswap /swapfile
+  changed_when: false
+
+- name: Enable swap file
+  ansible.builtin.command: swapon /swapfile
+  register: swap_on
+  failed_when:
+    - swap_on.rc != 0
+    - "'Device or resource busy' not in swap_on.stderr"
+  changed_when: swap_on.rc == 0
+
 - name: Update and upgrade apt packages
   ansible.builtin.apt:
     upgrade: yes
