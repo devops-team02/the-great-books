@@ -3,10 +3,11 @@ from datetime import datetime, timedelta
 from unittest.mock import patch
 
 import pytest
+from werkzeug.security import generate_password_hash
+
 from app import create_app
 from app.extensions import db as _db
 from app.models import Role, Session, Stat, User
-from werkzeug.security import generate_password_hash
 
 _orig_init_app = _db.init_app
 

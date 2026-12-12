@@ -2,6 +2,8 @@ from datetime import datetime, timedelta
 from io import BytesIO
 from unittest.mock import MagicMock, patch
 
+from werkzeug.datastructures import FileStorage
+
 from app.models import House, Requests, Session
 from app.routes.utils import (
     check_expired_requests,
@@ -11,7 +13,6 @@ from app.routes.utils import (
     is_banished_ip,
     save_uploaded_photo,
 )
-from werkzeug.datastructures import FileStorage
 
 
 def test_hash_ip_and_get_client_ip(app):

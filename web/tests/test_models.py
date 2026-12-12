@@ -1,6 +1,8 @@
 from datetime import datetime, timedelta
 
 import pytest
+from sqlalchemy.exc import IntegrityError
+
 from app.models import (
     Approval,
     Duel,
@@ -14,7 +16,6 @@ from app.models import (
     Tournament,
     User,
 )
-from sqlalchemy.exc import IntegrityError
 
 
 def test_user_and_stat_defaults(db, make_user):
