@@ -8,4 +8,8 @@ __pycache__/
 !.env.example
 ssh-keys/
 infrastructure/packer/builds/
+
+node_modules/
 .venv/
+
+coverage/
