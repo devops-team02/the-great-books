@@ -1,4 +1,5 @@
 import os
+import uuid
 from datetime import datetime, timedelta
 from unittest.mock import patch
 
@@ -66,24 +67,46 @@ def make_user(db):
     def _create(
         username="johnsnow",
         password="Password123",
-        role_id=1,
+        role_id=None,
+        role_name=None,
         house_id=None,
         nightwatch=False,
         with_stats=True,
+        gold=500,
+        is_white_knight=False,
     ):
+        if role_id is None:
+            target = (role_name or "knight").lower()
+            role = next(
+                (r for r in Role.query.all() if r.role_name.lower() == target),
+                None,
+            )
+            if role is None:
+                role = Role(role_name=role_name or target)
+                db.session.add(role)
+                db.session.flush()
+            role_id = role.id
+
         user = User(
             username=username,
             password=generate_password_hash(password),
             role_id=role_id,
             house_id=house_id,
             nightwatch=nightwatch,
+            is_white_knight=is_white_knight,
         )
         db.session.add(user)
         db.session.flush()
 
         if with_stats:
             stat = Stat(
-                user_id=user.id, strength=10, defense=10, endurance=10
+                user_id=user.id,
+                strength=10,
+                defense=10,
+                endurance=10,
+                victories=0,
+                defeats=0,
+                gold=gold,
             )
             db.session.add(stat)
 
@@ -93,8 +116,35 @@ def make_user(db):
     return _create
 
 
+class _HybridAuthClient:
+    def __init__(self, app, db, client, default_user):
+        self._app = app
+        self._db = db
+        self._client = client
+        self._default_user = default_user
+
+    def __call__(self, user):
+        token = uuid.uuid4().hex
+        sess = Session(
+            id=token,
+            user_id=user.id,
+            expires_at=datetime.now() + timedelta(hours=2),
+            ip_address="",
+            remember_me=True,
+        )
+        self._db.session.add(sess)
+        self._db.session.commit()
+        c = self._app.test_client()
+        c.set_cookie("token", token)
+        return c
+
+    def __iter__(self):
+        yield self._client
+        yield self._default_user
+
+
 @pytest.fixture
-def auth_client(client, db, make_user):
+def auth_client(app, client, db, make_user):
     user = make_user(username="knightone", role_id=1)
     token = "valid-test-token-123"
     session = Session(
@@ -106,4 +156,4 @@ def auth_client(client, db, make_user):
     db.session.add(session)
     db.session.commit()
     client.set_cookie("token", token)
-    return client, user
+    return _HybridAuthClient(app, db, client, user)
