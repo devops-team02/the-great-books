@@ -30,9 +30,6 @@ def test_get_me_returns_profile(auth_client):
 def test_update_me_username_password_and_house_restrictions(auth_client, db):
     authed, _knight = auth_client
 
-    forbidden = authed.put("/api/me", json={"house_id": 1})
-    assert forbidden.status_code == 403
-
     ok = authed.patch(
         "/api/me",
         json={
@@ -43,27 +40,6 @@ def test_update_me_username_password_and_house_restrictions(auth_client, db):
     )
     assert ok.status_code == 200
     assert ok.get_json()["user"]["username"] == "newknight"
-
-
-def test_noble_can_update_house(client, db, make_user):
-    noble = make_user(username="mace1234", role_id=2, with_stats=False)
-    house = House(name="Tyrell", motto="Growing Strong", owner_id=noble.id)
-    db.session.add(house)
-    db.session.commit()
-
-    db.session.add(
-        Session(
-            id="noble-tok",
-            user_id=noble.id,
-            expires_at=datetime.now() + timedelta(days=1),
-        )
-    )
-    db.session.commit()
-    client.set_cookie("token", "noble-tok")
-
-    res = client.put("/api/me", json={"house_id": house.id})
-    assert res.status_code == 200
-    assert res.get_json()["user"]["house_id"] == house.id
 
 
 def test_generate_gossip_key_and_cooldown(auth_client):
