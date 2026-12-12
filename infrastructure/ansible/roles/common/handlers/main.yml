@@ -6,3 +6,8 @@
   ansible.builtin.systemd:
     name: ssh
     state: reloaded
+
+- name: Restart Datadog Agent
+  ansible.builtin.systemd:
+    name: datadog-agent
+    state: restarted
