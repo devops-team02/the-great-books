@@ -31,7 +31,6 @@ describe("profile.js", () => {
       <div id="prof-tournament-duels"></div>
       <div id="edit-profile-modal" class="hidden">
         <input id="edit-username" />
-        <label id="edit-house-label"><select id="edit-house"></select></label>
         <input id="edit-current-password" />
         <input id="edit-new-password" />
         <input id="edit-photo" type="file" />
@@ -97,7 +96,6 @@ describe("profile.js", () => {
 
     ctx.openEditProfileModal();
     expect(document.getElementById("edit-profile-modal").classList.contains("hidden")).toBe(false);
-    expect(document.getElementById("edit-house-label").classList.contains("hidden")).toBe(true);
 
     document.getElementById("edit-username").value = "bad";
     await ctx.saveProfileChanges({ preventDefault: vi.fn() });

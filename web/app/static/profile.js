@@ -305,7 +305,6 @@ function openEditProfileModal() {
 
     const modal = document.getElementById("edit-profile-modal");
     const usernameInput = document.getElementById("edit-username");
-    const houseSelect = document.getElementById("edit-house");
     const curPassInput = document.getElementById("edit-current-password");
     const newPassInput = document.getElementById("edit-new-password");
     const photoInput = document.getElementById("edit-photo");
@@ -313,14 +312,6 @@ function openEditProfileModal() {
     const fileNameEl = document.getElementById("edit-photo-file-name");
     const placeholder = document.getElementById("edit-photo-placeholder");
     const previewWrap = document.getElementById("edit-photo-preview-wrap");
-    const houseLabel = document.getElementById("edit-house-label");
-    if (houseLabel) {
-        if (currentUser && currentUser.role && currentUser.role.toLowerCase() === "noble") {
-            houseLabel.classList.remove("hidden");
-        } else {
-            houseLabel.classList.add("hidden");
-        }
-    }
 
     if (usernameInput) usernameInput.value = currentUser.username || "";
     if (curPassInput) curPassInput.value = "";
@@ -346,17 +337,6 @@ function openEditProfileModal() {
         previewWrap.style.display = "flex";
     }
 
-    if (houseSelect) {
-        houseSelect.innerHTML = '<option value="">None (Unaligned Noble)</option>';
-        Object.values(housesMap).forEach(h => {
-            const opt = document.createElement("option");
-            opt.value = h.id;
-            opt.textContent = "House " + h.name;
-            houseSelect.appendChild(opt);
-        });
-        houseSelect.value = currentUser.house_id ? String(currentUser.house_id) : "";
-    }
-
     if (modal) modal.classList.remove("hidden");
 }
 
@@ -377,17 +357,11 @@ async function saveProfileChanges(e) {
     if (btn) btn.disabled = true;
 
     const username = document.getElementById("edit-username").value.trim();
-    const houseRaw = document.getElementById("edit-house").value;
     const current_password = document.getElementById("edit-current-password").value;
     const new_password = document.getElementById("edit-new-password").value;
 
     const formData = new FormData();
     formData.append("username", username);
-
-    const isLord = currentUser && currentUser.role && currentUser.role.toLowerCase() === "noble";
-    if (isLord) {
-        formData.append("house_id", houseRaw);
-    }
 
     if (editSelectedPhotoFile) {
         formData.append("photo", editSelectedPhotoFile);

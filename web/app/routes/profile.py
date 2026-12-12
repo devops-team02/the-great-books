@@ -9,7 +9,6 @@ from ..extensions import db
 from ..models import (
     Approval,
     Duel,
-    House,
     KnightEquipment,
     Participant,
     Requests,
@@ -216,28 +215,7 @@ def update_me(current_user):
             return jsonify({"error": "Username already taken"}), 409
         current_user.username = new_username
 
-    if "house_id" in data:
-        if (
-            not current_user.role
-            or current_user.role.role_name.lower() != "noble"
-        ):
-            return jsonify(
-                {"error": "Only Nobles can choose or change their Sworn House"}
-            ), 403
 
-        raw_house = data.get("house_id")
-        if raw_house is None or str(raw_house).strip() == "":
-            current_user.house_id = None
-        else:
-            try:
-                house_id_int = int(raw_house)
-            except (ValueError, TypeError):
-                return jsonify({"error": "Invalid house_id"}), 400
-            house = House.query.get(house_id_int)
-            if not house:
-                return jsonify({"error": "Invalid house_id"}), 400
-            current_user.house_id = house.id
-            current_user.is_white_knight = False
 
     photo_file = request.files.get("photo") if is_multipart else None
     if photo_file and photo_file.filename:
