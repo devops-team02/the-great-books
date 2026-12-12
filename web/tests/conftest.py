@@ -1,14 +1,11 @@
 import os
-
-os.environ["DATABASE_URL"] = "sqlite:///:memory:"
-os.environ["SQLALCHEMY_DATABASE_URI"] = "sqlite:///:memory:"
-os.environ["SECRET_KEY"] = "test-secret-key"
-os.environ["IP_SECRET"] = "test-ip-secret"
-
 from datetime import datetime, timedelta
+from unittest.mock import patch
 
 import pytest
+from app import create_app
 from app.extensions import db as _db
+from app.models import Role, Session, Stat, User
 from werkzeug.security import generate_password_hash
 
 _orig_init_app = _db.init_app
@@ -24,15 +21,19 @@ def _patched_init_app(app):
     return _orig_init_app(app)
 
 
-_db.init_app = _patched_init_app
-
-from app import create_app
-from app.models import Role, Session, Stat, User
-
-
 @pytest.fixture
 def app():
-    app = create_app()
+    env_vars = {
+        "DATABASE_URL": "sqlite:///:memory:",
+        "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:",
+        "SECRET_KEY": "test-secret-key",
+        "IP_SECRET": "test-ip-secret",
+    }
+    with (
+        patch.dict(os.environ, env_vars),
+        patch.object(_db, "init_app", side_effect=_patched_init_app),
+    ):
+        app = create_app()
 
     with app.app_context():
         _db.drop_all()
@@ -80,7 +81,9 @@ def make_user(db):
         db.session.flush()
 
         if with_stats:
-            stat = Stat(user_id=user.id, strength=10, defense=10, endurance=10)
+            stat = Stat(
+                user_id=user.id, strength=10, defense=10, endurance=10
+            )
             db.session.add(stat)
 
         db.session.commit()

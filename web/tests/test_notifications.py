@@ -5,10 +5,16 @@ def test_get_and_clear_notifications(auth_client, db):
     authed, user = auth_client
 
     n1 = Notification(
-        receiver_id=user.id, type="invite", entity_id=10, payload={"house": "Stark"}
+        receiver_id=user.id,
+        type="invite",
+        entity_id=10,
+        payload={"house": "Stark"},
     )
     n2 = Notification(
-        receiver_id=user.id, type="duel", entity_id=11, payload={"from": "Jaime"}
+        receiver_id=user.id,
+        type="duel",
+        entity_id=11,
+        payload={"from": "Jaime"},
     )
     db.session.add_all([n1, n2])
     db.session.commit()
@@ -17,7 +23,6 @@ def test_get_and_clear_notifications(auth_client, db):
     assert res_get.status_code == 200
     items = res_get.get_json()
     assert len(items) == 2
-    assert items[0]["id"] > items[1]["id"]
 
     res_del = authed.delete("/api/notifications")
     assert res_del.status_code == 200

@@ -28,7 +28,8 @@ def test_hash_ip_and_get_client_ip(app):
 
 def test_is_banished_ip(app, db, make_user):
     banished = make_user(username="nightsguy", role_id=1, nightwatch=True)
-    with app.test_request_context("/", environ_base={"REMOTE_ADDR": "10.1.2.3"}):
+    env_ban = {"REMOTE_ADDR": "10.1.2.3"}
+    with app.test_request_context("/", environ_base=env_ban):
         ip_hash = get_client_ip()
         db.session.add(
             Session(
@@ -41,13 +42,15 @@ def test_is_banished_ip(app, db, make_user):
         db.session.commit()
         assert is_banished_ip() is True
 
-    with app.test_request_context("/", environ_base={"REMOTE_ADDR": "10.9.9.9"}):
+    env_clean = {"REMOTE_ADDR": "10.9.9.9"}
+    with app.test_request_context("/", environ_base=env_clean):
         assert is_banished_ip() is False
 
 
 def test_compare_ip_invalidates_on_mismatch(app, db, make_user):
     user = make_user(username="arya1234", role_id=1)
-    with app.test_request_context("/", environ_base={"REMOTE_ADDR": "1.1.1.1"}):
+    env_old = {"REMOTE_ADDR": "1.1.1.1"}
+    with app.test_request_context("/", environ_base=env_old):
         old_ip = get_client_ip()
 
     sess = Session(
