@@ -91,7 +91,7 @@ describe("core.js", () => {
       .toContain("You lost duel");
 
     globalThis.fetch.mockImplementationOnce(() =>
-      mockJsonResponse([{ type: "tournament_result", payload: { tournament: "Tourney", reward: "100g" } }])
+      mockJsonResponse([{ type: "tournament_result", payload: { tournament: "Tourney", reward: "100g (Champion)" } }])
     );
     await ctx.toggleInboxPopup({ stopPropagation: vi.fn() });
     expect(document.getElementById("inbox-popup").classList.contains("hidden")).toBe(false);
