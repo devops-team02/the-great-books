@@ -35,6 +35,47 @@ const EXPORTS_BY_FILE = {
     "loadRecentDuels",
     "submitGossip",
     "challengeKnight"
+  ],
+  "house.js": [
+    "loadHouse",
+    "switchHouseTab",
+    "openBanModal",
+    "confirmBanMember",
+    "openKickModal",
+    "confirmKickMember",
+    "openEditHouseModal",
+    "saveHouseChanges",
+    "handleApplicationAction",
+    "leaveHouse",
+    "confirmLeaveHouse",
+    "openDeleteHouseModal",
+    "confirmDeleteHouse"
+  ],
+  "houses.js": [
+    "renderHousesPage",
+    "openCreateHouseForm",
+    "handleCreateHouse",
+    "filterHouseInBook",
+    "sendJoinRequest",
+    "sendApproval"
+  ],
+  "knight_setup.js": [
+    "submitKnightSetup"
+  ],
+  "shop.js": [
+    "loadShop",
+    "setShopFilter",
+    "postShopAction"
+  ],
+  "tournaments.js": [
+    "formatGearLabel",
+    "openCreateTournamentModal",
+    "closeCreateTournamentModal",
+    "loadTournamentsList",
+    "handleCreateTournament",
+    "loadTournamentDetail",
+    "joinTournament",
+    "runTournamentRounds"
   ]
 };
 
