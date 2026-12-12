@@ -19,3 +19,11 @@
       apm_config:
         enabled: false
   no_log: true
+
+- name: Configure Datadog Agent expvar port
+  ansible.builtin.lineinfile:
+    path: /etc/datadog-agent/datadog.yaml
+    regexp: '^\s*#?\s*expvar_port\s*:'
+    line: 'expvar_port: 6000'
+    state: present
+  notify: Restart Datadog Agent
