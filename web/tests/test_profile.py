@@ -1,8 +1,3 @@
-from datetime import datetime, timedelta
-
-from app.models import House, Session
-
-
 def test_health_and_roles_endpoints(client):
     health = client.get("/api/health")
     assert health.status_code == 200
