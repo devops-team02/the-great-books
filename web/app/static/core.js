@@ -156,10 +156,15 @@ function formatNotif(n) {
     if (n.type === "duel_invite") return `${p.challenger} invited you to a ${p.discipline} duel`;
     if (n.type === "duel_result") {
         return p.won === false
-            ? `You lost duel vs ${p.opponent} (${p.discipline})`
-            : `You won duel vs ${p.opponent} (${p.discipline}) — Reward: ${p.reward}`;
+            ? `You lost duel vs ${p.opponent} (${p.discipline}) - Earned: ${p.reward}`
+            : `You won duel vs ${p.opponent} (${p.discipline}) - Earned: ${p.reward}`;
     }
-    if (n.type === "tournament_result") return `You won ${p.tournament} — Reward: ${p.reward}`;
+    if (n.type === "tournament_result") {
+        const isChampion = String(p.reward || "").includes("Champion");
+        return isChampion
+            ? `You won ${p.tournament} - Earned: ${p.reward}`
+            : `You lost ${p.tournament} - Earned: ${p.reward}`;
+    }
     return "New notification";
 }
 
