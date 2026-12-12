@@ -11,3 +11,5 @@ infrastructure/packer/builds/
 
 node_modules/
 .venv/
+
+coverage/
